@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tY3196lSUVhREw/HvyVXY9Ix8DPOR69sC6wmTixnW5g='; style-src 'sha256-B6y78VltyZ2IK6V8FS6fxBfWp/2I3gksAUjSE5dDIEI='; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2NMgRjcH2ySgpYfmbQZev9co7UYlAUeKvK9n4QCn5cI='; style-src 'sha256-B6y78VltyZ2IK6V8FS6fxBfWp/2I3gksAUjSE5dDIEI='; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -588,7 +588,308 @@ const Rechenkern = (() => {
 // ==== RECHENKERN ENDE ====
 
 // ==== TRESOR ANFANG ====
-// Verschlüsselung ohne Zugriff auf die Seite (SPEC Abschnitt 3.4). Folgt in Schritt 3.
+/* Verschlüsselung nach SPEC Abschnitt 3.4, ohne Zugriff auf die Seite.
+   Nur WebCrypto, keine eigene Kryptographie.
+
+   Datenschlüssel  zufällig, AES-GCM 256, verschlüsselt den Inhalt
+   Passwort        PBKDF2-HMAC-SHA-256 → AES-GCM 256, verpackt den Datenschlüssel
+   Notfallblatt    16 Zufallsbytes, HKDF-SHA-256 → AES-GCM 256, verpackt ihn ein zweites Mal
+   Gerät           PBKDF2 mit eigenem Salz → AES-GCM 256, verschlüsselt Token und Repo-Namen
+
+   Jedes Chiffrat ist über Additional Data an seinen Zweck gebunden. Fehler
+   tragen einen Code, nie Werte aus den Daten. */
+const Tresor = (() => {
+  const FORMAT = "nebenkosten-tresor";
+  const VERSION = 1;
+  const ITERATIONEN = 1000000;
+  const MIN_ITERATIONEN = 600000;
+  const MAX_ITERATIONEN = 10000000;
+  const BLOCK = 4096;
+  const MIN_PASSWORT = 12;
+  const ZWECK = Object.freeze({
+    inhalt: "nebenkosten-tresor/1/inhalt",
+    passwort: "nebenkosten-tresor/1/passwort",
+    notfall: "nebenkosten-tresor/1/notfall",
+    geraet: "nebenkosten-tresor/1/geraet",
+  });
+  const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // Crockford-Base32
+  const AES = { name: "AES-GCM", length: 256 };
+
+  const subtle = crypto.subtle;
+  const text = new TextEncoder();
+  const lesen = new TextDecoder("utf-8", { fatal: true });
+
+  class TresorFehler extends Error {
+    constructor(code) {
+      super(code);
+      this.name = "TresorFehler";
+      this.code = code;
+    }
+  }
+  const fehler = (code) => new TresorFehler(code);
+
+  const zufall = (n) => crypto.getRandomValues(new Uint8Array(n));
+
+  function base64url(bytes) {
+    let binaer = "";
+    for (const b of bytes) binaer += String.fromCharCode(b);
+    return btoa(binaer).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function ausBase64url(wert, laenge) {
+    if (typeof wert !== "string" || !/^[A-Za-z0-9_-]*$/.test(wert)) throw fehler("format");
+    let b64 = wert.replace(/-/g, "+").replace(/_/g, "/");
+    while (b64.length % 4) b64 += "=";
+    let binaer;
+    try { binaer = atob(b64); } catch { throw fehler("format"); }
+    const bytes = Uint8Array.from(binaer, (z) => z.charCodeAt(0));
+    if (laenge !== undefined && bytes.length !== laenge) throw fehler("format");
+    return bytes;
+  }
+
+  /** Passwörter werden vor der Ableitung in Unicode-Normalform NFC gebracht,
+      damit dasselbe Passwort auf jedem Gerät dieselben Bytes ergibt. */
+  const passwortBytes = (passwort) => text.encode(String(passwort).normalize("NFC"));
+
+  function pruefePasswort(passwort) {
+    if (typeof passwort !== "string") return "zu-kurz";
+    return [...passwort.normalize("NFC")].length >= MIN_PASSWORT ? null : "zu-kurz";
+  }
+
+  async function ausPasswort(passwort, salz, iterationen, verwendung) {
+    const basis = await subtle.importKey("raw", passwortBytes(passwort), "PBKDF2", false, ["deriveKey"]);
+    return subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: salz, iterations: iterationen },
+      basis, AES, false, verwendung);
+  }
+
+  async function ausNotfall(bytes, salz) {
+    const basis = await subtle.importKey("raw", bytes, "HKDF", false, ["deriveKey"]);
+    return subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: salz, info: text.encode(ZWECK.notfall) },
+      basis, AES, false, ["wrapKey", "unwrapKey"]);
+  }
+
+  /* ---------- Notfallschlüssel: 26 Zeichen Daten, 2 Prüfzeichen ---------- */
+
+  async function pruefzeichen(bytes) {
+    const h = new Uint8Array(await subtle.digest("SHA-256", bytes));
+    const zehn = (h[0] << 2) | (h[1] >> 6);
+    return ALPHABET[zehn >> 5] + ALPHABET[zehn & 31];
+  }
+
+  async function notfallText(eingabe) {
+    if (!ArrayBuffer.isView(eingabe) || eingabe.BYTES_PER_ELEMENT !== 1 || eingabe.length !== 16) throw fehler("format");
+    const bytes = Uint8Array.from(eingabe);
+    let bits = "";
+    for (const b of bytes) bits += b.toString(2).padStart(8, "0");
+    bits += "00";
+    let zeichen = "";
+    for (let i = 0; i < bits.length; i += 5) zeichen += ALPHABET[parseInt(bits.slice(i, i + 5), 2)];
+    zeichen += await pruefzeichen(bytes);
+    return zeichen.match(/.{4}/g).join("-");
+  }
+
+  /** Liest einen eingetippten Notfallschlüssel. Großschreibung, Leerzeichen
+      und Bindestriche sind egal, O gilt als 0, I und L gelten als 1. */
+  async function notfallLesen(eingabe) {
+    const roh = String(eingabe ?? "").toUpperCase().replace(/[\s-]/g, "")
+      .replace(/O/g, "0").replace(/[IL]/g, "1");
+    if (roh.length !== 28 || [...roh].some((z) => !ALPHABET.includes(z))) throw fehler("notfall-tippfehler");
+    let bits = "";
+    for (const z of roh.slice(0, 26)) bits += ALPHABET.indexOf(z).toString(2).padStart(5, "0");
+    if (bits.slice(128) !== "00") throw fehler("notfall-tippfehler");
+    const bytes = new Uint8Array(16);
+    for (let i = 0; i < 16; i++) bytes[i] = parseInt(bits.slice(i * 8, i * 8 + 8), 2);
+    if (await pruefzeichen(bytes) !== roh.slice(26)) throw fehler("notfall-tippfehler");
+    return bytes;
+  }
+
+  /* ---------- Inhalt ---------- */
+
+  function auffuellen(json) {
+    const bytes = text.encode(json);
+    const ziel = Math.max(BLOCK, Math.ceil(bytes.length / BLOCK) * BLOCK);
+    const voll = new Uint8Array(ziel).fill(0x20);
+    voll.set(bytes);
+    return voll;
+  }
+
+  async function verschluesseln(schluessel, klartext, zweck) {
+    const iv = zufall(12);
+    const chiffrat = await subtle.encrypt({ name: "AES-GCM", iv, additionalData: text.encode(zweck) }, schluessel, klartext);
+    return { iv: base64url(iv), chiffrat: base64url(new Uint8Array(chiffrat)) };
+  }
+
+  async function entschluesseln(schluessel, teil, zweck, code) {
+    const iv = ausBase64url(teil?.iv, 12);
+    const chiffrat = ausBase64url(teil?.chiffrat);
+    try {
+      return new Uint8Array(await subtle.decrypt({ name: "AES-GCM", iv, additionalData: text.encode(zweck) }, schluessel, chiffrat));
+    } catch {
+      throw fehler(code);
+    }
+  }
+
+  async function verpacken(datenschluessel, kek, zweck) {
+    const iv = zufall(12);
+    const chiffrat = await subtle.wrapKey("raw", datenschluessel, kek, { name: "AES-GCM", iv, additionalData: text.encode(zweck) });
+    return { iv: base64url(iv), chiffrat: base64url(new Uint8Array(chiffrat)) };
+  }
+
+  async function entpacken(teil, kek, zweck, exportierbar, code) {
+    const iv = ausBase64url(teil?.iv, 12);
+    const chiffrat = ausBase64url(teil?.chiffrat);
+    try {
+      return await subtle.unwrapKey("raw", chiffrat, kek, { name: "AES-GCM", iv, additionalData: text.encode(zweck) },
+        AES, exportierbar, ["encrypt", "decrypt"]);
+    } catch {
+      throw fehler(code);
+    }
+  }
+
+  async function inhaltVerschluesseln(datenschluessel, inhalt) {
+    return verschluesseln(datenschluessel, auffuellen(JSON.stringify(inhalt)), ZWECK.inhalt);
+  }
+
+  async function inhaltLesen(tresor, datenschluessel) {
+    const bytes = await entschluesseln(datenschluessel, tresor.inhalt, ZWECK.inhalt, "beschaedigt");
+    try {
+      return JSON.parse(lesen.decode(bytes));
+    } catch {
+      throw fehler("beschaedigt");
+    }
+  }
+
+  /* ---------- Tresor ---------- */
+
+  function pruefeTresor(tresor) {
+    if (!tresor || tresor.format !== FORMAT || tresor.version !== VERSION) throw fehler("format");
+    const kdf = tresor.kdf;
+    if (!kdf || kdf.name !== "PBKDF2" || kdf.hash !== "SHA-256" || !Number.isSafeInteger(kdf.iterationen)) throw fehler("format");
+    if (kdf.iterationen < MIN_ITERATIONEN) throw fehler("iterationen");
+    if (kdf.iterationen > MAX_ITERATIONEN) throw fehler("format");
+    ausBase64url(kdf.salz, 16);
+    if (!tresor.datenschluessel?.passwort || !tresor.datenschluessel?.notfall || !tresor.inhalt) throw fehler("format");
+    ausBase64url(tresor.datenschluessel.notfall.salz, 16);
+  }
+
+  async function passwortSlot(datenschluessel, passwort, iterationen) {
+    const salz = zufall(16);
+    const kek = await ausPasswort(passwort, salz, iterationen, ["wrapKey"]);
+    return {
+      kdf: { name: "PBKDF2", hash: "SHA-256", iterationen, salz: base64url(salz) },
+      slot: await verpacken(datenschluessel, kek, ZWECK.passwort),
+    };
+  }
+
+  /**
+   * Neuer Tresor mit neuem Datenschlüssel und neuem Notfallschlüssel. Auch für
+   * „Tresor neu verschlüsseln“. Der Notfallschlüssel wird nur hier sichtbar.
+   */
+  async function anlegen(inhalt, passwort, { iterationen = ITERATIONEN } = {}) {
+    if (pruefePasswort(passwort)) throw fehler("passwort-zu-kurz");
+    if (!Number.isSafeInteger(iterationen) || iterationen < MIN_ITERATIONEN || iterationen > MAX_ITERATIONEN) {
+      throw fehler("iterationen");
+    }
+    const roh = await subtle.generateKey(AES, true, ["encrypt", "decrypt"]);
+    const notfallBytes = zufall(16);
+    const notfallSalz = zufall(16);
+    const { kdf, slot } = await passwortSlot(roh, passwort, iterationen);
+    const notfall = await verpacken(roh, await ausNotfall(notfallBytes, notfallSalz), ZWECK.notfall);
+    const tresor = {
+      format: FORMAT,
+      version: VERSION,
+      kdf,
+      datenschluessel: { passwort: slot, notfall: { salz: base64url(notfallSalz), ...notfall } },
+      inhalt: await inhaltVerschluesseln(roh, inhalt),
+    };
+    // Für die Sitzung eine nicht exportierbare Kopie aus dem eben geschriebenen Tresor.
+    const sitzung = await oeffnenMitPasswort(tresor, passwort);
+    return { tresor, notfall: await notfallText(notfallBytes), sitzung: sitzung.sitzung };
+  }
+
+  async function datenschluesselMitPasswort(tresor, passwort, exportierbar) {
+    pruefeTresor(tresor);
+    const kek = await ausPasswort(passwort, ausBase64url(tresor.kdf.salz, 16), tresor.kdf.iterationen, ["unwrapKey"]);
+    return entpacken(tresor.datenschluessel.passwort, kek, ZWECK.passwort, exportierbar, "passwort-falsch");
+  }
+
+  async function datenschluesselMitNotfall(tresor, notfallEingabe, exportierbar) {
+    pruefeTresor(tresor);
+    const bytes = await notfallLesen(notfallEingabe);
+    const slot = tresor.datenschluessel.notfall;
+    const kek = await ausNotfall(bytes, ausBase64url(slot.salz, 16));
+    return entpacken(slot, kek, ZWECK.notfall, exportierbar, "notfall-falsch");
+  }
+
+  /** Öffnet mit dem Passwort. Ergebnis: Inhalt und Sitzung mit nicht exportierbarem Schlüssel. */
+  async function oeffnenMitPasswort(tresor, passwort) {
+    const schluessel = await datenschluesselMitPasswort(tresor, passwort, false);
+    return { inhalt: await inhaltLesen(tresor, schluessel), sitzung: Object.freeze({ schluessel }) };
+  }
+
+  /** Öffnet mit dem Notfallschlüssel und setzt dabei ein neues Passwort. */
+  async function wiederherstellen(tresor, notfallEingabe, neuesPasswort, { iterationen = ITERATIONEN } = {}) {
+    if (pruefePasswort(neuesPasswort)) throw fehler("passwort-zu-kurz");
+    const roh = await datenschluesselMitNotfall(tresor, notfallEingabe, true);
+    const inhalt = await inhaltLesen(tresor, roh);
+    const { kdf, slot } = await passwortSlot(roh, neuesPasswort, iterationen);
+    const neu = { ...tresor, kdf, datenschluessel: { ...tresor.datenschluessel, passwort: slot } };
+    const sitzung = await oeffnenMitPasswort(neu, neuesPasswort);
+    return { tresor: neu, inhalt, sitzung: sitzung.sitzung };
+  }
+
+  /** Nur lesen mit dem Notfallschlüssel, etwa eine Sicherung ansehen. */
+  async function oeffnenMitNotfall(tresor, notfallEingabe) {
+    const schluessel = await datenschluesselMitNotfall(tresor, notfallEingabe, false);
+    return { inhalt: await inhaltLesen(tresor, schluessel), sitzung: Object.freeze({ schluessel }) };
+  }
+
+  /** Neuer Stand des Inhalts, gleiche Schlüssel, neuer IV. */
+  async function speichern(tresor, inhalt, sitzung) {
+    pruefeTresor(tresor);
+    return { ...tresor, inhalt: await inhaltVerschluesseln(sitzung.schluessel, inhalt) };
+  }
+
+  /**
+   * Verpackt den Datenschlüssel mit einem neuen Passwort und neuem Salz. Der
+   * Datenschlüssel bleibt gleich: alte Stände lassen sich weiter mit dem alten
+   * Passwort öffnen (SPEC 3.8).
+   */
+  async function passwortAendern(tresor, altesPasswort, neuesPasswort, { iterationen = ITERATIONEN } = {}) {
+    if (pruefePasswort(neuesPasswort)) throw fehler("passwort-zu-kurz");
+    const roh = await datenschluesselMitPasswort(tresor, altesPasswort, true);
+    const { kdf, slot } = await passwortSlot(roh, neuesPasswort, iterationen);
+    return { ...tresor, kdf, datenschluessel: { ...tresor.datenschluessel, passwort: slot } };
+  }
+
+  /* ---------- Gerätedatensatz (SPEC 3.5) ---------- */
+
+  async function geraetVerschluesseln(daten, passwort, { iterationen = ITERATIONEN } = {}) {
+    const salz = zufall(16);
+    const schluessel = await ausPasswort(passwort, salz, iterationen, ["encrypt"]);
+    const teil = await verschluesseln(schluessel, text.encode(JSON.stringify(daten)), ZWECK.geraet);
+    return { version: 1, kdf: { iterationen, salz: base64url(salz) }, ...teil };
+  }
+
+  async function geraetEntschluesseln(eintrag, passwort) {
+    const it = eintrag?.kdf?.iterationen;
+    if (eintrag?.version !== 1 || !Number.isSafeInteger(it) || it > MAX_ITERATIONEN) throw fehler("format");
+    if (it < MIN_ITERATIONEN) throw fehler("iterationen");
+    const schluessel = await ausPasswort(passwort, ausBase64url(eintrag.kdf.salz, 16), it, ["decrypt"]);
+    const bytes = await entschluesseln(schluessel, eintrag, ZWECK.geraet, "passwort-falsch");
+    try {
+      return JSON.parse(lesen.decode(bytes));
+    } catch {
+      throw fehler("beschaedigt");
+    }
+  }
+
+  return Object.freeze({
+    ITERATIONEN, MIN_ITERATIONEN, MIN_PASSWORT, TresorFehler,
+    pruefePasswort, anlegen, oeffnenMitPasswort, oeffnenMitNotfall, wiederherstellen, speichern, passwortAendern,
+    geraetVerschluesseln, geraetEntschluesseln, notfallText, notfallLesen,
+  });
+})();
 // ==== TRESOR ENDE ====
 </script>
 </body>
