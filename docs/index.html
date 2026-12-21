@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8n1OJUN1oqomJnumvfMQ7zL291jQJPO7/q0AEMRgakw='; style-src 'sha256-Orqw7/sbf0tiSYH3TVEiCbiaH65vQEQECy0GOQ7iUhU='; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ku1JbanqF1DrbSrADXQgNiK38YB48snw5I7uCVHAo+E='; style-src 'sha256-ZDxqOgG6hOTfXYz4n1FJGZ5WMVWco3ynRuNOYpp3IGo='; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -65,6 +65,8 @@ html { display: none; }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -300,6 +302,13 @@ a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .zeile__wert { color: var(--tinte-2); margin-left: auto; }
 .zeile--waagrecht .knopf--gefahr-text { min-height: 32px; }
 
+.unterueberschrift { margin: 16px 4px 8px; font-size: var(--text-klein); font-weight: 600; }
+.liste { margin: 6px 0 0; padding-left: 20px; }
+.liste li + li { margin-top: 4px; }
+.zeile--summe { font-weight: 600; }
+select.eingabe { -webkit-appearance: none; appearance: none; color: var(--tinte); }
+.feld .knopf--text { align-self: flex-start; padding: 0; min-height: 32px; }
+
 .feld__fehler { font-size: 13px; color: var(--rot); }
 .feld__fehler:empty { display: none; }
 .eingabe[aria-invalid="true"] { color: var(--rot); }
@@ -458,6 +467,11 @@ a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 <template id="symbol-haus">
   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
     <path fill="currentColor" d="M11.3 2.3a1 1 0 0 1 1.4 0l9 8.5a1 1 0 0 1-1.4 1.4L20 11.9V20a2 2 0 0 1-2 2h-3.5a1 1 0 0 1-1-1v-5h-3v5a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2v-8.1l-.3.3a1 1 0 1 1-1.4-1.4l9-8.5Z"/>
+  </svg>
+</template>
+<template id="symbol-kosten">
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path fill="currentColor" d="M6 2h12a2 2 0 0 1 2 2v17.2a.8.8 0 0 1-1.2.7L16.5 20.5l-2.3 1.4a.8.8 0 0 1-.8 0L11.1 20.5l-2.3 1.4a.8.8 0 0 1-.8 0L5.7 20.5l-1.5.9A.8.8 0 0 1 4 21.2V4a2 2 0 0 1 2-2Zm2 5a1 1 0 0 0 0 2h8a1 1 0 1 0 0-2H8Zm0 4a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2H8Zm0 4a1 1 0 1 0 0 2h5a1 1 0 1 0 0-2H8Z"/>
   </svg>
 </template>
 <template id="symbol-zahnrad">
@@ -772,13 +786,13 @@ const Rechenkern = (() => {
 
       function verbrauch(wohnung, von, bis, pflicht) {
         const jeGrenze = staende.get(wohnung) ?? new Map();
-        for (const g of [von, bis]) {
-          if (!jeGrenze.has(g)) {
-            if (pflicht) {
-              probleme.push(["ablesung-fehlt", "Ein Zählerstand fehlt.", { wohnung, zaehler, grenze: isoDatum(g) }]);
-            }
-            return null;
+        const fehlend = [von, bis].filter((g) => !jeGrenze.has(g));
+        if (fehlend.length > 0) {
+          // Alle fehlenden Stände melden, nicht nur den ersten.
+          if (pflicht) {
+            for (const g of fehlend) probleme.push(["ablesung-fehlt", "Ein Zählerstand fehlt.", { wohnung, zaehler, grenze: isoDatum(g) }]);
           }
+          return null;
         }
         const grenzen = [...jeGrenze.keys()].filter((g) => g >= von && g <= bis).sort((x, y) => x - y);
         let summe = 0;
@@ -2042,14 +2056,242 @@ const Daten = (() => {
     return wert;
   }
 
+
+  /* ---------- Jahre: Kosten, Zählerstände, Zahlungen ---------- */
+
+  /** Kostenarten nach § 2 BetrKV. Kabelfernsehen fehlt bewusst (seit 1.7.2024 nicht umlagefähig). */
+  const KOSTENARTEN = Object.freeze([
+    { art: "Grundsteuer", nr: "1", schluessel: "flaeche" },
+    { art: "Wasser", nr: "2", schluessel: "verbrauch" },
+    { art: "Abwasser", nr: "3", schluessel: "verbrauch" },
+    { art: "Niederschlagswasser", nr: "3", schluessel: "flaeche" },
+    { art: "Wartung Gasthermen", nr: "4 d", schluessel: "einheiten" },
+    { art: "Aufzug", nr: "7", schluessel: "flaeche" },
+    { art: "Straßenreinigung", nr: "8", schluessel: "einheiten" },
+    { art: "Winterdienst", nr: "8", schluessel: "einheiten" },
+    { art: "Müllabfuhr", nr: "8", schluessel: "einheiten" },
+    { art: "Hausreinigung", nr: "9", schluessel: "flaeche" },
+    { art: "Ungezieferbekämpfung", nr: "9", schluessel: "flaeche" },
+    { art: "Gartenpflege", nr: "10", schluessel: "flaeche" },
+    { art: "Allgemeinstrom", nr: "11", schluessel: "einheiten" },
+    { art: "Schornsteinfeger", nr: "12", schluessel: "einheiten" },
+    { art: "Gebäudeversicherung", nr: "13", schluessel: "flaeche" },
+    { art: "Haftpflichtversicherung", nr: "13", schluessel: "flaeche" },
+    { art: "Hauswart", nr: "14", schluessel: "flaeche" },
+    { art: "Waschmaschine", nr: "16", schluessel: "einheiten" },
+  ]);
+
+  const SCHLUESSEL_NAMEN = Object.freeze({
+    flaeche: "Wohnfläche",
+    einheiten: "Einheiten",
+    personen: "Personen",
+    verbrauch: "Verbrauch",
+  });
+
+  function jahr(inhalt, hausId, j) {
+    const e = (inhalt.jahre ?? []).find((x) => x.haus === hausId && x.jahr === j);
+    if (!e) throw fehler("jahr-fehlt");
+    return e;
+  }
+
+  function jahreVon(inhalt, hausId) {
+    return (inhalt.jahre ?? []).filter((x) => x.haus === hausId).map((x) => x.jahr).sort((a, b) => a - b);
+  }
+
+  /** Legt ein Jahr an. Kostenpositionen des letzten früheren Jahres werden ohne Beträge übernommen. */
+  function jahrAnlegen(inhalt, hausId, j) {
+    haus(inhalt, hausId);
+    if (!Number.isSafeInteger(j) || j < 1900 || j > 9998) throw fehler("jahr-ungueltig");
+    if (jahreVon(inhalt, hausId).includes(j)) throw fehler("jahr-vorhanden");
+    const vorher = jahreVon(inhalt, hausId).filter((x) => x < j).pop();
+    const vorlage = vorher === undefined ? [] : jahr(inhalt, hausId, vorher).kosten ?? [];
+    const kosten = vorlage.map((k) => ({
+      id: neueId(),
+      art: k.art,
+      ...(k.teil ? { teil: k.teil } : {}),
+      betrag: null,
+      schluessel: k.schluessel,
+      ...(k.schluessel === "verbrauch" ? { zaehler: k.zaehler, gesamtverbrauch: null } : {}),
+    }));
+    inhalt.jahre = [...(inhalt.jahre ?? []), { haus: hausId, jahr: j, kosten, ablesungen: [], gezahlt: [], abrechnungen: [] }];
+  }
+
+  function jahrLoeschen(inhalt, hausId, j) {
+    const e = jahr(inhalt, hausId, j);
+    if ((e.abrechnungen ?? []).length > 0) throw fehler("jahr-verschickt");
+    inhalt.jahre = inhalt.jahre.filter((x) => x !== e);
+  }
+
+  function pruefeKosten(h, { art, teil, betrag, schluessel, zaehler, gesamtverbrauch }) {
+    if (!istText(art)) throw fehler("art-fehlt");
+    if (teil !== undefined && teil !== null && typeof teil !== "string") throw fehler("art-fehlt");
+    if (betrag !== null && !istZahl(betrag)) throw fehler("betrag-ungueltig");
+    if (!Object.hasOwn(SCHLUESSEL_NAMEN, schluessel)) throw fehler("schluessel-ungueltig");
+    if (schluessel === "personen" && !h.personenErfassen) throw fehler("personen-aus");
+    if (schluessel === "verbrauch") {
+      if (!istText(zaehler)) throw fehler("zaehler-fehlt");
+      if (gesamtverbrauch !== null && !istZahl(gesamtverbrauch)) throw fehler("verbrauch-ungueltig");
+    }
+  }
+
+  function kostenObjekt(id, f) {
+    return {
+      id,
+      art: f.art.trim(),
+      ...(istText(f.teil) ? { teil: f.teil.trim() } : {}),
+      betrag: f.betrag,
+      schluessel: f.schluessel,
+      ...(f.schluessel === "verbrauch" ? { zaehler: f.zaehler.trim(), gesamtverbrauch: f.gesamtverbrauch } : {}),
+    };
+  }
+
+  function kostenAnlegen(inhalt, hausId, j, felder) {
+    const e = jahr(inhalt, hausId, j);
+    const f = { betrag: null, gesamtverbrauch: null, ...felder };
+    pruefeKosten(haus(inhalt, hausId), f);
+    const neu = kostenObjekt(neueId(), f);
+    e.kosten = [...(e.kosten ?? []), neu];
+    return neu.id;
+  }
+
+  function kostenAendern(inhalt, hausId, j, id, felder) {
+    const e = jahr(inhalt, hausId, j);
+    const i = (e.kosten ?? []).findIndex((k) => k.id === id);
+    if (i < 0) throw fehler("kosten-fehlt");
+    const alt = e.kosten[i];
+    const f = { teil: alt.teil ?? null, zaehler: alt.zaehler ?? "Wasser", gesamtverbrauch: alt.gesamtverbrauch ?? null, ...alt, ...felder };
+    pruefeKosten(haus(inhalt, hausId), f);
+    e.kosten[i] = kostenObjekt(id, f);
+  }
+
+  function kostenLoeschen(inhalt, hausId, j, id) {
+    const e = jahr(inhalt, hausId, j);
+    if (!(e.kosten ?? []).some((k) => k.id === id)) throw fehler("kosten-fehlt");
+    e.kosten = e.kosten.filter((k) => k.id !== id);
+  }
+
+  /** Zähler, die in diesem Jahr für Verbrauchspositionen gebraucht werden. */
+  function zaehlerImJahr(inhalt, hausId, j) {
+    const namen = (jahr(inhalt, hausId, j).kosten ?? []).filter((k) => k.schluessel === "verbrauch" && istText(k.zaehler)).map((k) => k.zaehler);
+    return [...new Set(namen)];
+  }
+
+  /** Alle Ablesungen eines Hauses aus allen Jahren, mit dem Jahr, in dem sie stehen. */
+  function ablesungenVon(inhalt, hausId) {
+    return (inhalt.jahre ?? []).filter((x) => x.haus === hausId)
+      .flatMap((x) => (x.ablesungen ?? []).map((a) => ({ a, jahrEintrag: x })));
+  }
+
+  /** Ablesung an einer Grenze, egal in welchem Jahr sie steht, sonst null. */
+  function ablesungAn(inhalt, hausId, wohnung, zaehler, grenze) {
+    return ablesungenVon(inhalt, hausId).find(({ a }) => a.wohnung === wohnung && a.zaehler === zaehler && a.grenze === grenze)?.a ?? null;
+  }
+
+  /**
+   * Setzt den Stand an einer Grenze. Steht dort schon eine Ablesung, auch im
+   * Vorjahr, wird sie geändert statt doppelt angelegt. `stand` null entfernt
+   * eine normale Ablesung; Zählerwechsel bleiben davon unberührt.
+   */
+  function ablesungSetzen(inhalt, hausId, j, { wohnung, zaehler, grenze, stand }) {
+    const e = jahr(inhalt, hausId, j);
+    wohnungMitHaus(inhalt, wohnung);
+    if (!istText(zaehler)) throw fehler("zaehler-fehlt");
+    if (!istDatum(grenze)) throw fehler("datum-ungueltig");
+    if (stand !== null && !istZahl(stand)) throw fehler("stand-ungueltig");
+    const treffer = ablesungenVon(inhalt, hausId).find(({ a }) => a.wohnung === wohnung && a.zaehler === zaehler && a.grenze === grenze);
+    if (treffer && treffer.a.stand === undefined) throw fehler("zaehlerwechsel-dort");
+    if (treffer && stand === null) {
+      treffer.jahrEintrag.ablesungen = treffer.jahrEintrag.ablesungen.filter((a) => a !== treffer.a);
+    } else if (treffer) {
+      treffer.a.stand = stand;
+    } else if (stand !== null) {
+      e.ablesungen = [...(e.ablesungen ?? []), { wohnung, zaehler, grenze, stand }];
+    }
+  }
+
+  function zaehlerwechsel(inhalt, hausId, j, { wohnung, zaehler, grenze, alt, neu }) {
+    const e = jahr(inhalt, hausId, j);
+    wohnungMitHaus(inhalt, wohnung);
+    if (!istText(zaehler)) throw fehler("zaehler-fehlt");
+    if (!istDatum(grenze)) throw fehler("datum-ungueltig");
+    if (!istZahl(alt) || !istZahl(neu)) throw fehler("stand-ungueltig");
+    if (ablesungAn(inhalt, hausId, wohnung, zaehler, grenze)) throw fehler("ablesung-vorhanden");
+    e.ablesungen = [...(e.ablesungen ?? []), { wohnung, zaehler, grenze, alt, neu }];
+  }
+
+  function zaehlerwechselEntfernen(inhalt, hausId, wohnung, zaehler, grenze) {
+    for (const x of (inhalt.jahre ?? []).filter((y) => y.haus === hausId)) {
+      x.ablesungen = (x.ablesungen ?? []).filter((a) => !(a.wohnung === wohnung && a.zaehler === zaehler && a.grenze === grenze && a.stand === undefined));
+    }
+  }
+
+  /**
+   * Grenzen, an denen für eine Wohnung im Jahr ein Zählerstand nötig ist:
+   * Jahresbeginn, jeder Einzug und Auszug im Jahr, Jahresende. Leer, wenn die
+   * Wohnung das ganze Jahr leer stand.
+   */
+  function grenzenFuer(inhalt, wohnungId, j) {
+    const anfang = `${j}-01-01`;
+    const ende = `${j + 1}-01-01`;
+    const tagDanach = (iso) => Rechenkern.isoDatum(Rechenkern.tagNummer(iso) + 1);
+    const mieten = mietenVon(inhalt, wohnungId).filter((m) => m.beginn < ende && (m.ende === null || m.ende >= anfang));
+    if (mieten.length === 0) return [];
+    const grenzen = new Map([[anfang, { grenze: anfang, art: "jahresbeginn", namen: [] }], [ende, { grenze: ende, art: "jahresende", namen: [] }]]);
+    const merke = (grenze, art, name) => {
+      if (grenze <= anfang || grenze >= ende) return;
+      const g = grenzen.get(grenze) ?? { grenze, art, namen: [] };
+      if (g.art !== art) g.art = "wechsel";
+      g.namen.push(name);
+      grenzen.set(grenze, g);
+    };
+    for (const m of mieten) {
+      merke(m.beginn, "einzug", m.name);
+      if (m.ende !== null) merke(tagDanach(m.ende), "auszug", m.name);
+    }
+    return [...grenzen.values()].sort((a, b) => a.grenze.localeCompare(b.grenze));
+  }
+
+  /** Mietverhältnisse eines Hauses mit Miettagen im Jahr, nach Wohnung und Beginn. */
+  function mietenImJahr(inhalt, hausId, j) {
+    const anfang = `${j}-01-01`;
+    const ende = `${j}-12-31`;
+    return (haus(inhalt, hausId).wohnungen ?? []).flatMap((w) =>
+      mietenVon(inhalt, w.id).filter((m) => m.beginn <= ende && (m.ende === null || m.ende >= anfang)));
+  }
+
+  /** Soll der Vorauszahlungen eines Mietverhältnisses im Jahr, null wenn unbekannt. */
+  function sollImJahr(m, j) {
+    const anfang = Rechenkern.tagNummer(`${j}-01-01`);
+    const ende = Rechenkern.tagNummer(`${j + 1}-01-01`);
+    const von = Math.max(Rechenkern.tagNummer(m.beginn), anfang);
+    const bis = Math.min(m.ende === null ? Infinity : Rechenkern.tagNummer(m.ende) + 1, ende);
+    return von < bis ? Rechenkern.sollVorauszahlung(m.vorauszahlung, von, bis) : null;
+  }
+
+  function gezahltSetzen(inhalt, hausId, j, mietId, betrag) {
+    const e = jahr(inhalt, hausId, j);
+    miete(inhalt, mietId);
+    if (betrag !== null && !istZahl(betrag)) throw fehler("betrag-ungueltig");
+    const liste = (e.gezahlt ?? []).filter((g) => g.mietverhaeltnis !== mietId);
+    if (betrag !== null) liste.push({ mietverhaeltnis: mietId, betrag });
+    e.gezahlt = liste;
+  }
+
+  function gezahltVon(inhalt, hausId, j, mietId) {
+    return (jahr(inhalt, hausId, j).gezahlt ?? []).find((g) => g.mietverhaeltnis === mietId)?.betrag ?? null;
+  }
+
   return Object.freeze({
-    DatenFehler, neueId,
+    DatenFehler, neueId, KOSTENARTEN, SCHLUESSEL_NAMEN,
     dezimalLesen, zahlText, euroText, flaecheText, verbrauchText, datumText,
     haus, wohnungMitHaus, miete, mietenVon, mieteAm, stufeAm,
     hausAnlegen, hausAendern, hausLoeschen,
     wohnungAnlegen, wohnungAendern, wohnungLoeschen,
     einzug, auszug, auszugZuruecknehmen, mieteAendern, mieteLoeschen,
     personenSetzen, personenEntfernen, vorauszahlungSetzen, vorauszahlungEntfernen,
+    jahr, jahreVon, jahrAnlegen, jahrLoeschen, kostenAnlegen, kostenAendern, kostenLoeschen,
+    zaehlerImJahr, ablesungAn, ablesungSetzen, zaehlerwechsel, zaehlerwechselEntfernen, grenzenFuer,
+    mietenImJahr, sollImJahr, gezahltSetzen, gezahltVon,
   });
 })();
 // ==== DATEN ENDE ====
@@ -2105,6 +2347,19 @@ const Oberflaeche = (() => {
     "haus-fehlt": "Das Haus gibt es nicht mehr.",
     "wohnung-fehlt": "Die Wohnung gibt es nicht mehr.",
     "miete-fehlt": "Das Mietverhältnis gibt es nicht mehr.",
+    "jahr-fehlt": "Dieses Abrechnungsjahr gibt es nicht.",
+    "jahr-vorhanden": "Dieses Jahr gibt es schon.",
+    "jahr-ungueltig": "Bitte ein Jahr mit vier Ziffern eingeben.",
+    "jahr-verschickt": "Für dieses Jahr wurden schon Abrechnungen verschickt. Es lässt sich deshalb nicht löschen.",
+    "art-fehlt": "Bitte eine Kostenart wählen oder eingeben.",
+    "schluessel-ungueltig": "Bitte wählen, wonach die Kosten verteilt werden.",
+    "personen-aus": "Nach Personen lässt sich nur verteilen, wenn beim Haus „Personenzahl erfassen“ eingeschaltet ist.",
+    "zaehler-fehlt": "Bitte den Namen des Zählers eingeben, etwa „Wasser“.",
+    "verbrauch-ungueltig": "Bitte den Gesamtverbrauch in m³ eingeben, z. B. 350 oder 350,5.",
+    "stand-ungueltig": "Bitte den Zählerstand in m³ eingeben, höchstens drei Nachkommastellen.",
+    "zaehlerwechsel-dort": "An diesem Tag ist ein Zählerwechsel eingetragen.",
+    "ablesung-vorhanden": "Für diesen Tag gibt es schon einen Zählerstand.",
+    "kosten-fehlt": "Die Kostenposition gibt es nicht mehr.",
   });
 
   function meldungstext(fehler) {
@@ -2383,6 +2638,7 @@ const Oberflaeche = (() => {
 
   const BEREICHE = Object.freeze([
     { name: "haeuser", titel: "Häuser", symbol: "haus" },
+    { name: "kosten", titel: "Kosten", symbol: "kosten" },
     { name: "einstellungen", titel: "Einstellungen", symbol: "zahnrad" },
   ]);
   let ort = { bereich: "haeuser" };
@@ -2489,6 +2745,14 @@ const Oberflaeche = (() => {
 
   function ansichtFuer(o, hinweise) {
     if (o.bereich === "einstellungen") return ansichtEinstellungen(hinweise);
+    if (o.bereich === "kosten") {
+      if (o.neu === "kosten") return ansichtKostenPosition(o.haus, o.jahr, null);
+      if (o.neu === "wechsel") return ansichtZaehlerwechsel(o.haus, o.jahr, o.wohnung, o.zaehler);
+      if (o.kosten) return ansichtKostenPosition(o.haus, o.jahr, o.kosten);
+      if (o.jahr) return ansichtJahr(o.haus, o.jahr, hinweise);
+      if (o.haus) return ansichtKostenHaus(o.haus, hinweise);
+      return ansichtKostenStart(hinweise);
+    }
     if (o.neu === "haus") return ansichtHausNeu();
     if (o.neu === "wohnung") return ansichtWohnungNeu(o.haus);
     if (o.neu === "einzug") return ansichtEinzug(o.wohnung);
@@ -2840,6 +3104,277 @@ const Oberflaeche = (() => {
           ablauf.aendern((inhalt) => Daten.mieteLoeschen(inhalt, mietId));
           zurueck();
         })));
+  }
+
+  /* ---------- Kosten ---------- */
+
+  const zuKosten = (felder = {}) => geheZu({ bereich: "kosten", ...felder });
+
+  function ansichtKostenStart(hinweise) {
+    const d = ablauf.daten();
+    const haeuser = d.haeuser ?? [];
+    return bereichsSeite("Kosten", {},
+      bannerOrt(hinweise),
+      haeuser.length === 0
+        ? absatz("Lege zuerst unter „Häuser“ ein Haus mit seinen Wohnungen an.")
+        : gruppe(haeuser.map((hs) => {
+          const jahre = Daten.jahreVon(d, hs.id);
+          return listenZeile({
+            titel: hs.bezeichnung,
+            unter: jahre.length ? `Jahre: ${jahre.join(", ")}` : "Noch kein Abrechnungsjahr",
+            bei: () => zuKosten({ haus: hs.id }),
+          });
+        })));
+  }
+
+  /** Offene Punkte eines Jahres als Sätze mit Bezug, aus den Fehlern des Rechenkerns. */
+  function offenePunkte(d, hausId, jahr) {
+    const e = Rechenkern.abrechnen(d, hausId, jahr);
+    const hs = Daten.haus(d, hausId);
+    const eintrag = Daten.jahr(d, hausId, jahr);
+    const wohnung = (id) => (hs.wohnungen ?? []).find((w) => w.id === id)?.bezeichnung ?? "eine Wohnung";
+    const kosten = (id) => {
+      const k = (eintrag.kosten ?? []).find((x) => x.id === id);
+      return k ? [k.art, k.teil].filter(Boolean).join(", ") : "eine Kostenposition";
+    };
+    const miete = (id) => (d.mietverhaeltnisse ?? []).find((m) => m.id === id)?.name ?? "ein Mietverhältnis";
+    const grenze = (iso) => Daten.datumText(iso);
+    const punkte = e.fehler.map((f) => {
+      const r = f.ref ?? {};
+      switch (f.code) {
+        case "betrag-ungueltig": return `Betrag fehlt: ${kosten(r.kosten)}`;
+        case "verbrauch-ungueltig": return `Zähler oder Gesamtverbrauch laut Rechnung fehlt: ${kosten(r.kosten)}`;
+        case "ablesung-fehlt": return `Zählerstand fehlt: ${wohnung(r.wohnung)}, ${r.zaehler}, ${grenze(r.grenze)}`;
+        case "zaehler-faellt": return `Zählerstand kleiner als der vorherige: ${wohnung(r.wohnung)}, ${r.zaehler}, ${grenze(r.grenze)}`;
+        case "ablesung-doppelt": return `Zwei verschiedene Zählerstände: ${wohnung(r.wohnung)}, ${r.zaehler}, ${grenze(r.grenze)}`;
+        case "personen-fehlen": return `Personenzahl fehlt: ${miete(r.mietverhaeltnis)}`;
+        case "gezahlt-fehlt": return `Gezahlte Vorauszahlungen fehlen: ${miete(r.mietverhaeltnis)}`;
+        case "flaeche-ungueltig": return `Wohnfläche fehlt: ${wohnung(r.wohnung)}`;
+        case "ueberschneidung": return `Mietverhältnisse überschneiden sich: ${wohnung(r.wohnung)}`;
+        case "keine-wohnungen": return "Das Haus hat noch keine Wohnungen.";
+        default: return f.text;
+      }
+    });
+    return { punkte, hinweise: e.hinweise.map((x) => x.text) };
+  }
+
+  function ansichtKostenHaus(hausId, hinweise) {
+    const d = ablauf.daten();
+    const hs = Daten.haus(d, hausId);
+    const jahre = Daten.jahreVon(d, hausId).reverse();
+    const vorschlag = jahre.length ? jahre[0] + 1 : new Date().getFullYear() - 1;
+    const jahrFeld = eingabe({ name: "jahr", inputmode: "numeric", wert: String(vorschlag), maxlength: "4" });
+    return bereichsSeite(hs.bezeichnung, { zurueck: { text: "Kosten", bei: () => zuKosten() } },
+      bannerOrt(hinweise),
+      abschnitt("Abrechnungsjahre",
+        jahre.length === 0
+          ? klein("Noch kein Jahr angelegt.")
+          : gruppe(jahre.map((j) => {
+            const offen = offenePunkte(d, hausId, j).punkte.length;
+            return listenZeile({
+              titel: String(j),
+              unter: offen === 0 ? "Alles erfasst" : (offen === 1 ? "1 Punkt offen" : `${offen} Punkte offen`),
+              bei: () => zuKosten({ haus: hausId, jahr: j }),
+            });
+          }))),
+      abschnitt("Neues Jahr",
+        formular(async () => {
+          const j = Number(jahrFeld.value.trim());
+          ablauf.aendern((inhalt) => Daten.jahrAnlegen(inhalt, hausId, j));
+          zuKosten({ haus: hausId, jahr: j });
+        },
+        gruppe(feld("Jahr", jahrFeld, "Die Kostenpositionen des Vorjahrs werden ohne Beträge übernommen.")),
+        knopf("Jahr anlegen", { art: "zweit", typ: "submit" }))));
+  }
+
+  function grenzText(g, jahr) {
+    const tag = Daten.datumText(g.grenze);
+    const letzterTag = Daten.datumText(Rechenkern.isoDatum(Rechenkern.tagNummer(g.grenze) - 1));
+    switch (g.art) {
+      case "jahresbeginn": return `Jahresbeginn (${tag})`;
+      case "jahresende": return `Jahresende (31.12.${jahr})`;
+      case "einzug": return `Einzug ${g.namen.join(", ")} (${tag})`;
+      case "auszug": return `Auszug ${g.namen.join(", ")} (${letzterTag})`;
+      default: return `Wechsel ${g.namen.join(" → ")} (${tag})`;
+    }
+  }
+
+  function zaehlerAbschnitt(d, hausId, jahr, zaehler) {
+    const hs = Daten.haus(d, hausId);
+    const teile = [];
+    for (const w of hs.wohnungen ?? []) {
+      const grenzen = Daten.grenzenFuer(d, w.id, jahr);
+      if (grenzen.length === 0) continue;
+      const felder = grenzen.map((g) => {
+        const vorhanden = Daten.ablesungAn(d, hausId, w.id, zaehler, g.grenze);
+        if (vorhanden && vorhanden.stand === undefined) {
+          return h("div", { klasse: "zeile zeile--waagrecht" }, h("span", {}, grenzText(g, jahr)),
+            h("span", { klasse: "zeile__wert" }, "Zählerwechsel"));
+        }
+        const stand = zahlEingabe({ name: `stand-${w.id}-${g.grenze}`, wert: vorhanden ? Daten.zahlText(vorhanden.stand, 3) : "", placeholder: "m³" });
+        return liveFeld(grenzText(g, jahr), stand, (inhalt, v) => Daten.ablesungSetzen(inhalt, hausId, jahr, {
+          wohnung: w.id, zaehler, grenze: g.grenze,
+          stand: v.trim() === "" ? null : zahlAus(v, 3, "stand-ungueltig"),
+        }));
+      });
+      const wechsel = (Daten.jahr(d, hausId, jahr).ablesungen ?? [])
+        .filter((a) => a.wohnung === w.id && a.zaehler === zaehler && a.stand === undefined)
+        .map((a) => h("div", { klasse: "zeile zeile--waagrecht" },
+          h("span", {}, `Zählerwechsel ${Daten.datumText(a.grenze)}: alt ${Daten.zahlText(a.alt, 3)}, neu ${Daten.zahlText(a.neu, 3)} m³`),
+          knopf("Entfernen", { art: "gefahr-text", bei: () => {
+            ablauf.aendern((inhalt) => Daten.zaehlerwechselEntfernen(inhalt, hausId, w.id, zaehler, a.grenze));
+            zeigeOrt();
+          } })));
+      teile.push(h("h3", { klasse: "unterueberschrift" }, w.bezeichnung),
+        gruppe(felder, wechsel),
+        knopf("Zählerwechsel eintragen", { art: "text", bei: () => zuKosten({ haus: hausId, jahr, neu: "wechsel", wohnung: w.id, zaehler }) }));
+    }
+    return abschnitt(`Zählerstände: ${zaehler}`,
+      teile.length ? teile : klein("Keine Wohnung war in diesem Jahr vermietet."),
+      klein("In m³, wie auf dem Wohnungszähler. Der Stand zum Jahresbeginn ist der vom Jahresende davor."));
+  }
+
+  function ansichtJahr(hausId, jahr, hinweise) {
+    const d = ablauf.daten();
+    const hs = Daten.haus(d, hausId);
+    const eintrag = Daten.jahr(d, hausId, jahr);
+    const kosten = eintrag.kosten ?? [];
+    const offen = offenePunkte(d, hausId, jahr);
+    const summe = kosten.reduce((s, k) => s + (Number.isSafeInteger(k.betrag) ? k.betrag : 0), 0);
+    const kasten = offen.punkte.length
+      ? h("div", { klasse: "banner banner--warnung" }, h("p", {}, "Noch offen:"), h("ul", { klasse: "liste" }, offen.punkte.map((p) => h("li", {}, p))))
+      : hinweisKasten("info", "Alles erfasst.");
+    const mieten = Daten.mietenImJahr(d, hausId, jahr);
+
+    return bereichsSeite(`${jahr}`, { zurueck: { text: hs.bezeichnung, bei: () => zuKosten({ haus: hausId }) } },
+      bannerOrt(hinweise),
+      kasten,
+      offen.hinweise.map((t) => hinweisKasten("info", t)),
+      abschnitt("Kosten",
+        kosten.length === 0
+          ? klein("Noch keine Kostenpositionen.")
+          : gruppe(kosten.map((k) => listenZeile({
+            titel: [k.art, k.teil].filter(Boolean).join(", "),
+            unter: `${Daten.SCHLUESSEL_NAMEN[k.schluessel] ?? k.schluessel}${k.schluessel === "verbrauch" ? ` · ${k.zaehler}` : ""}`,
+            rechts: Number.isSafeInteger(k.betrag) ? Daten.euroText(k.betrag) : "fehlt",
+            bei: () => zuKosten({ haus: hausId, jahr, kosten: k.id }),
+          })), h("div", { klasse: "zeile zeile--waagrecht zeile--summe" }, h("span", {}, "Summe"), h("span", { klasse: "zeile__wert" }, Daten.euroText(summe)))),
+        knopf("Kostenposition hinzufügen", { art: "zweit", bei: () => zuKosten({ haus: hausId, jahr, neu: "kosten" }) })),
+      Daten.zaehlerImJahr(d, hausId, jahr).map((z) => zaehlerAbschnitt(d, hausId, jahr, z)),
+      abschnitt("Gezahlte Vorauszahlungen",
+        mieten.length === 0
+          ? klein("In diesem Jahr gab es keine Mietverhältnisse.")
+          : gruppe(mieten.map((m) => {
+            const soll = Daten.sollImJahr(m, jahr);
+            const gezahlt = Daten.gezahltVon(d, hausId, jahr, m.id);
+            const feldWert = zahlEingabe({ name: `gezahlt-${m.id}`, wert: gezahlt === null ? "" : Daten.zahlText(gezahlt, 2), placeholder: "€" });
+            const f = liveFeld(m.name, feldWert, (inhalt, v) =>
+              Daten.gezahltSetzen(inhalt, hausId, jahr, m.id, v.trim() === "" ? null : zahlAus(v, 2, "betrag-ungueltig")),
+            { erklaerung: soll === null ? "Soll unbekannt: Vorauszahlung beim Mietverhältnis eintragen." : `Soll laut Vorauszahlung: ${Daten.euroText(soll)}` });
+            if (soll !== null) {
+              f.append(knopf("Soll übernehmen", { art: "text", bei: () => {
+                feldWert.value = Daten.zahlText(soll, 2);
+                feldWert.dispatchEvent(new Event("input"));
+              } }));
+            }
+            return f;
+          })),
+        klein("Eingetragen wird, was tatsächlich gezahlt wurde. Fehlt eine Zahlung, gibt es für dieses Mietverhältnis noch kein Ergebnis.")),
+      abschnitt(null, loeschKnopf("Jahr löschen", `Das Jahr ${jahr} mit allen Kosten, Zählerständen und Zahlungen löschen?`, () => {
+        ablauf.aendern((inhalt) => Daten.jahrLoeschen(inhalt, hausId, jahr));
+        zuKosten({ haus: hausId });
+      })));
+  }
+
+  function ansichtKostenPosition(hausId, jahr, kostenId) {
+    const d = ablauf.daten();
+    const hs = Daten.haus(d, hausId);
+    const alt = kostenId ? (Daten.jahr(d, hausId, jahr).kosten ?? []).find((k) => k.id === kostenId) : null;
+    if (kostenId && !alt) throw new Daten.DatenFehler("kosten-fehlt");
+    const imKatalog = alt ? Daten.KOSTENARTEN.some((k) => k.art === alt.art) : true;
+
+    const artWahl = h("select", { klasse: "eingabe", name: "kosten-art" },
+      h("option", { value: "" }, "Bitte wählen"),
+      Daten.KOSTENARTEN.map((k) => h("option", { value: k.art }, `${k.art} (Nr. ${k.nr})`)),
+      h("option", { value: "*" }, "Andere Kostenart …"));
+    artWahl.value = alt ? (imKatalog ? alt.art : "*") : "";
+    const artFrei = eingabe({ name: "kosten-art-frei", autocomplete: "off", wert: alt && !imKatalog ? alt.art : "" });
+    const freiFeld = feld("Eigene Kostenart", artFrei, "Nur umlegen, wenn sie im Mietvertrag vereinbart ist.");
+    const teil = eingabe({ name: "kosten-teil", autocomplete: "off", wert: alt?.teil ?? "", placeholder: "z. B. Grundgebühr" });
+    const betrag = zahlEingabe({ name: "kosten-betrag", wert: alt && Number.isSafeInteger(alt.betrag) ? Daten.zahlText(alt.betrag, 2) : "", placeholder: "€" });
+    const schluessel = h("select", { klasse: "eingabe", name: "kosten-schluessel" },
+      Object.entries(Daten.SCHLUESSEL_NAMEN).map(([wert, text]) =>
+        h("option", { value: wert, disabled: wert === "personen" && !hs.personenErfassen }, text)));
+    schluessel.value = alt?.schluessel ?? "flaeche";
+    const zaehler = eingabe({ name: "kosten-zaehler", autocomplete: "off", wert: alt?.zaehler ?? "Wasser" });
+    const gesamt = zahlEingabe({ name: "kosten-gesamtverbrauch", wert: alt && Number.isSafeInteger(alt.gesamtverbrauch) ? Daten.zahlText(alt.gesamtverbrauch, 3) : "", placeholder: "m³" });
+    const verbrauchTeil = gruppe(
+      feld("Zähler", zaehler, "Name der Wohnungszähler, etwa „Wasser“. Gleicher Name heißt gleiche Zählerstände."),
+      feld("Gesamtverbrauch laut Rechnung in m³", gesamt, "Die Menge, die die Rechnung für das ganze Haus nennt (Hauptzähler)."));
+
+    const sichtbar = () => {
+      freiFeld.hidden = artWahl.value !== "*";
+      verbrauchTeil.hidden = schluessel.value !== "verbrauch";
+    };
+    artWahl.addEventListener("change", () => {
+      const vorlage = Daten.KOSTENARTEN.find((k) => k.art === artWahl.value);
+      if (vorlage && !alt && (vorlage.schluessel !== "personen" || hs.personenErfassen)) schluessel.value = vorlage.schluessel;
+      sichtbar();
+    });
+    schluessel.addEventListener("change", sichtbar);
+    sichtbar();
+
+    const zurueck = () => zuKosten({ haus: hausId, jahr });
+    return bereichsSeite(alt ? [alt.art, alt.teil].filter(Boolean).join(", ") : "Neue Kostenposition", { zurueck: { text: String(jahr), bei: zurueck } },
+      formular(async () => {
+        const felder = {
+          art: artWahl.value === "*" ? artFrei.value : artWahl.value,
+          teil: teil.value,
+          betrag: betrag.value.trim() === "" ? null : zahlAus(betrag.value, 2, "betrag-ungueltig"),
+          schluessel: schluessel.value,
+          zaehler: zaehler.value,
+          gesamtverbrauch: gesamt.value.trim() === "" ? null : zahlAus(gesamt.value, 3, "verbrauch-ungueltig"),
+        };
+        ablauf.aendern((inhalt) => {
+          if (alt) Daten.kostenAendern(inhalt, hausId, jahr, alt.id, felder);
+          else Daten.kostenAnlegen(inhalt, hausId, jahr, felder);
+        });
+        zurueck();
+      },
+      gruppe(feld("Kostenart", artWahl), freiFeld, feld("Teil (optional)", teil, "Für Rechnungen, deren Teile verschieden verteilt werden, etwa Grundgebühr und Verbrauch beim Wasser.")),
+      gruppe(feld("Betrag in €", betrag, "Umlagefähige Kosten des ganzen Hauses im Jahr. Nicht umlagefähige Anteile vorher abziehen.")),
+      gruppe(feld("Verteilt nach", schluessel, hs.personenErfassen ? "Wie im Mietvertrag vereinbart. Ohne Vereinbarung gilt die Wohnfläche."
+        : "Wie im Mietvertrag vereinbart. Für „Personen“ beim Haus „Personenzahl erfassen“ einschalten.")),
+      verbrauchTeil,
+      knopf(alt ? "Übernehmen" : "Hinzufügen", { typ: "submit" })),
+      alt ? abschnitt(null, loeschKnopf("Kostenposition löschen", "Diese Kostenposition löschen?", () => {
+        ablauf.aendern((inhalt) => Daten.kostenLoeschen(inhalt, hausId, jahr, alt.id));
+        zurueck();
+      })) : null);
+  }
+
+  function ansichtZaehlerwechsel(hausId, jahr, wohnungId, zaehler) {
+    const { wohnung: w } = Daten.wohnungMitHaus(ablauf.daten(), wohnungId);
+    const tag = datumEingabe({ name: "wechsel-datum" });
+    const alt = zahlEingabe({ name: "wechsel-alt", placeholder: "m³" });
+    const neu = zahlEingabe({ name: "wechsel-neu", placeholder: "m³" });
+    const zurueck = () => zuKosten({ haus: hausId, jahr });
+    return bereichsSeite("Zählerwechsel", { zurueck: { text: String(jahr), bei: zurueck } },
+      absatz(`${w.bezeichnung}, Zähler „${zaehler}“.`),
+      formular(async () => {
+        const werte = {
+          wohnung: wohnungId, zaehler, grenze: tag.value,
+          alt: zahlAus(alt.value, 3, "stand-ungueltig"),
+          neu: zahlAus(neu.value, 3, "stand-ungueltig"),
+        };
+        ablauf.aendern((inhalt) => Daten.zaehlerwechsel(inhalt, hausId, jahr, werte));
+        zurueck();
+      },
+      gruppe(
+        feld("Tag des Wechsels", tag),
+        feld("Endstand alter Zähler in m³", alt),
+        feld("Anfangsstand neuer Zähler in m³", neu)),
+      knopf("Zählerwechsel eintragen", { typ: "submit" })));
   }
 
   /* ---------- Einstellungen ---------- */

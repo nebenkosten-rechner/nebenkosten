@@ -295,6 +295,14 @@ describe("Verbrauch", () => {
     assert.equal(position(e, "k2").vermieter, null);
   });
 
+  test("alle fehlenden Zählerstände werden gemeldet, nicht nur der erste", () => {
+    const inhalt = beispiel();
+    inhalt.jahre[0].ablesungen = inhalt.jahre[0].ablesungen.filter((a) => a.wohnung !== "w1");
+    const e = rechne(inhalt, "h1");
+    assert.deepEqual(e.fehler.map((f) => [f.code, f.ref.wohnung, f.ref.grenze]),
+      [["ablesung-fehlt", "w1", "2025-01-01"], ["ablesung-fehlt", "w1", "2026-01-01"]]);
+  });
+
   test("fallender Zählerstand ist ein Fehler", () => {
     const inhalt = beispiel();
     inhalt.jahre[0].ablesungen.find((a) => a.wohnung === "w1" && a.grenze === "2026-01-01").stand = 900000;
