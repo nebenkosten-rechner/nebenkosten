@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PFpATyi+V5wBBUZ9i1p6vtv3UB0sI2bfQTSvWa8lRXU='; style-src 'sha256-BTMbAheQvvk1GK1OMVkz8z08rtwiH+EgLibDEiN2+Gg='; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Lp19RRBOkKKjy9dyuDX2QKjOhdqP4rOvTSQOhGMeHR8='; style-src 'sha256-G8H8xW+0ZwZAfeEGb5brfbQeXCGk09bWk1mvK9VOuQ4='; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -386,6 +386,11 @@ select.eingabe { -webkit-appearance: none; appearance: none; color: var(--tinte)
 .blatt__angaben th { width: 35%; font-weight: 400; color: #444444; }
 .blatt__tabelle th { border-bottom: 1px solid #000000; font-weight: 600; font-size: 12px; }
 .blatt__tabelle td { border-bottom: 0.5px solid #cccccc; font-size: 12.5px; }
+/* Umbrochen wird nur an Leerzeichen, nie mitten im Wort; Euro-Beträge bleiben zusammen. */
+.blatt__tabelle th, .blatt__tabelle td { -webkit-hyphens: manual; hyphens: manual; }
+.blatt__tabelle td.zahl { white-space: normal; }
+.blatt__tabelle--kosten td:nth-child(2), .blatt__tabelle--kosten td:nth-child(6), .blatt__tabelle--kosten td:nth-child(7) { white-space: nowrap; }
+.blatt__tabelle--kosten td:first-child { min-width: 8.5em; }
 .blatt .zahl, .blatt__tabelle--bildschirm .zahl { text-align: right; white-space: nowrap; }
 .blatt__ergebnis { width: auto !important; margin-left: auto !important; min-width: 60%; }
 .blatt__ergebnis td { text-align: right; }
@@ -464,7 +469,8 @@ select.eingabe { -webkit-appearance: none; appearance: none; color: var(--tinte)
   .blatt { font-size: 10pt; break-after: page; page-break-after: always; }
   .blatt:last-child { break-after: auto; page-break-after: auto; }
   .blatt__rollen { overflow: visible; }
-  .blatt__tabelle td, .blatt__tabelle th { font-size: 9pt; }
+  .blatt__tabelle td, .blatt__tabelle th { font-size: 9pt; padding: 3px 4px; }
+  .blatt__tabelle--kosten td, .blatt__tabelle--kosten th { font-size: 8.5pt; }
   .blatt__titel { font-size: 14pt; }
   .blatt__summe th, .blatt__summe td { font-size: 11pt; }
   .blatt__summe--nachzahlung td { color: #000000; }
@@ -3997,7 +4003,7 @@ const Oberflaeche = (() => {
           zelle([b.wohnung.bezeichnung, `${Daten.zahlText(b.wohnung.flaeche, 2)} m²`, b.haus.anschrift[0]].filter(Boolean).join(", "))),
         personen ? h("tr", {}, h("th", { scope: "row" }, "Personen"), zelle(personen)) : null)),
       h("div", { klasse: "blatt__rollen" },
-        h("table", { klasse: "blatt__tabelle" },
+        h("table", { klasse: "blatt__tabelle blatt__tabelle--kosten" },
           h("thead", {}, kopf("Kostenart", "Gesamtkosten", "Verteilt nach", "Gesamt", "Ihr Anteil", "Zeitanteil", "Ihr Betrag")),
           h("tbody", {}, b.posten.map((p) => h("tr", {},
             zelle([p.art, p.teil].filter(Boolean).join(", ")),
@@ -4147,7 +4153,7 @@ const Oberflaeche = (() => {
           });
         })),
         vollstaendige.length ? knopf("Alle drucken", { art: "zweit", bei: () => drucke(vollstaendige.map((x) => x.fassung ? x.fassung.blatt : x.blatt)) }) : null,
-        klein("Verschickte Abrechnungen werden so gedruckt, wie sie verschickt wurden.")),
+        klein("Verschickte Abrechnungen werden so gedruckt, wie sie verschickt wurden. Im Druckdialog „Kopf- und Fußzeilen drucken“ ausschalten.")),
       e.positionen.length ? abschnitt("Vermieteranteil",
         h("div", { klasse: "blatt__rollen" }, h("table", { klasse: "blatt__tabelle blatt__tabelle--bildschirm" },
           h("thead", {}, h("tr", {}, ["Kostenart", "Betrag", "Mieter", "Leerstand", "Vermieter gesamt"].map((t, i) => h("th", { klasse: i ? "zahl" : null, scope: "col" }, t)))),
@@ -4243,6 +4249,7 @@ const Oberflaeche = (() => {
       h("div", { klasse: "knopfreihe" },
         knopf("Drucken", { art: "zweit", bei: () => drucke([b]) }),
         verschickenKnopf),
+      klein("Druckt der Browser oben und unten Datum, Titel und Adresse der Seite mit: im Druckdialog „Kopf- und Fußzeilen drucken“ ausschalten, in Safari unter „Details einblenden“."),
       klein("Ein als PDF gesicherter Ausdruck enthält die Daten unverschlüsselt. Bewahre ihn so auf wie die Papierabrechnung."));
   }
 
