@@ -131,8 +131,13 @@ Ein Fine-grained Personal Access Token vom GitHub-Konto des Betreuers:
   Nachrichten oder Notizen.
 - Die App schickt den Token ausschließlich im Kopf `Authorization` an
   `https://api.github.com`.
-- Antwortet GitHub mit 401 oder 403, erklärt die App, dass der Token
-  abgelaufen oder ungültig ist und ein neuer nötig ist.
+- Antwortet GitHub mit 401, erklärt die App, dass der Token abgelaufen oder
+  ungültig ist, und nimmt auf dem Sperrbildschirm einen neuen an. Bei 403
+  sagt sie, dass dem Token Rechte fehlen, oder dass GitHub zu viele Anfragen
+  gezählt hat.
+- Beim Einrichten prüft die App, dass das Daten-Repo privat ist. Ein
+  öffentliches lehnt sie ab, denn dort könnte jeder den Tresor herunterladen
+  und das Passwort durchprobieren.
 
 ### 3.4 Verschlüsselung
 
@@ -236,7 +241,9 @@ Im lokalen Speicher des Browsers, und sonst nirgends:
   Verwerfen ist das Mögliche.
 - Gibt es beim Sperren ungespeicherte Änderungen, werden sie mit dem
   Datenschlüssel verschlüsselt als `nk:entwurf` abgelegt und nach dem
-  Entsperren angeboten.
+  Entsperren angeboten. Beruht der Entwurf auf einem älteren Stand als dem
+  auf GitHub, sagt die App vor dem Übernehmen, dass er Änderungen von einem
+  anderen Gerät ersetzen würde.
 - Auf dem Sperrbildschirm führt „Passwort vergessen?“ zur Wiederherstellung
   mit dem Notfallblatt (Abschnitt 3.8).
 
@@ -741,6 +748,17 @@ außerhalb des Browsers prüfen.
 - Iterationszahl unter 600 000 wird abgelehnt
 - Passwort ändern: neues Passwort öffnet, altes nicht mehr (im neuen Stand)
 - Auffüllen auf 4 KiB
+
+**Verbindung und Ablauf** (gegen ein nachgebautes GitHub, ohne Netz):
+
+- Anfragen nur an `api.github.com`, Token nur im Kopf `Authorization`,
+  ohne Zwischenspeicher; jede Fehlerantwort ergibt einen eigenen Code
+- erstes Gerät, weiteres Gerät, öffentliches Daten-Repo wird abgelehnt
+- sperren nach einer Stunde, Entwurf verschlüsselt, veralteter Entwurf
+- Konflikt zwischen zwei Geräten, neu laden, überschreiben
+- abgelaufener Token, Passwort auf anderem Gerät geändert, Tresor gelöscht
+- Gerät entfernen löscht alles, was die App abgelegt hat
+- in keinem gespeicherten Wert steht Klartext
 
 **Sicherheitsregeln an der Datei:**
 

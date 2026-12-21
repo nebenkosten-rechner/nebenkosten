@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2NMgRjcH2ySgpYfmbQZev9co7UYlAUeKvK9n4QCn5cI='; style-src 'sha256-B6y78VltyZ2IK6V8FS6fxBfWp/2I3gksAUjSE5dDIEI='; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Nz6ii4BWqDV/fiyRF08ra2ybM93E8iClQGMJKa//2b8='; style-src 'sha256-8jC3MsIZai0CSBcLCgcRNu+n/v36P93e/tOE4W7m1kE='; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -21,9 +21,23 @@ html { display: none; }
   --flaeche: #ffffff;
   --tinte: #000000;
   --tinte-2: rgba(60, 60, 67, 0.6);
+  --linie: rgba(60, 60, 67, 0.29);
+  --fuellung: rgba(118, 118, 128, 0.12);
+  --leiste: rgba(249, 249, 249, 0.94);
+  --akzent: #1c1c1e;
+  --auf-akzent: #ffffff;
+  --rot: #ff3b30;
+  --gelb-grund: #fff4d6;
+  --gelb-rand: #f0c040;
+  --gruen-grund: #e6f6ea;
+  --gruen-rand: #7ccf8f;
+  --rot-grund: #fde8e7;
   --schrift: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --rand: 16px;
   --radius: 12px;
+  --text: 17px;
+  --text-klein: 15px;
   --oben: env(safe-area-inset-top, 0px);
   --unten: env(safe-area-inset-bottom, 0px);
   --links: env(safe-area-inset-left, 0px);
@@ -36,6 +50,17 @@ html { display: none; }
     --flaeche: #1c1c1e;
     --tinte: #ffffff;
     --tinte-2: rgba(235, 235, 245, 0.6);
+    --linie: rgba(84, 84, 88, 0.65);
+    --fuellung: rgba(118, 118, 128, 0.24);
+    --leiste: rgba(22, 22, 23, 0.92);
+    --akzent: #f2f2f7;
+    --auf-akzent: #000000;
+    --rot: #ff453a;
+    --gelb-grund: #3a3000;
+    --gelb-rand: #8a7000;
+    --gruen-grund: #0f2e17;
+    --gruen-rand: #2f7d45;
+    --rot-grund: #3b1311;
   }
 }
 
@@ -48,11 +73,174 @@ body {
   background: var(--grund);
   color: var(--tinte);
   font-family: var(--schrift);
-  font-size: 17px;
+  font-size: var(--text);
   line-height: 1.4;
   -webkit-text-size-adjust: 100%;
   overflow-wrap: anywhere;
 }
+
+a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+:focus-visible { outline: 3px solid #0a84ff; outline-offset: 2px; }
+
+/* ---------- Seite ---------- */
+
+.kopf {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: calc(44px + var(--oben));
+  padding: var(--oben) calc(var(--rechts) + var(--rand)) 0 calc(var(--links) + var(--rand));
+  background: var(--leiste);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 0.5px solid var(--linie);
+}
+
+.kopf:not(.kopf--kompakt) { background: transparent; border-bottom-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.kopf__titel { font-weight: 600; font-size: var(--text); opacity: 0; transition: opacity 0.2s; }
+.kopf--kompakt .kopf__titel { opacity: 1; }
+.kopf__aktionen { display: flex; gap: 8px; }
+
+.spalte {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 0 calc(var(--rechts) + var(--rand)) calc(var(--unten) + 120px) calc(var(--links) + var(--rand));
+}
+.spalte--schmal { max-width: 30rem; }
+
+.titel {
+  margin: 20px 0 12px;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.absatz { margin: 0 0 16px; }
+.klein { margin: 8px 4px 16px; font-size: var(--text-klein); color: var(--tinte-2); }
+
+.abschnitt { margin-top: 28px; }
+.abschnitt__titel {
+  margin: 0 0 8px 16px;
+  font-size: 13px;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--tinte-2);
+}
+
+/* ---------- Gruppen und Felder ---------- */
+
+.gruppe {
+  background: var(--flaeche);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.feld, .zeile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 16px;
+  min-height: 44px;
+}
+.feld + .feld, .zeile + .zeile { border-top: 0.5px solid var(--linie); }
+
+.feld__name { font-size: var(--text-klein); color: var(--tinte-2); }
+.feld__erklaerung { font-size: 13px; color: var(--tinte-2); }
+
+.eingabe {
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--tinte);
+  font: inherit;
+  font-size: var(--text);
+}
+.eingabe:focus { outline: none; }
+.feld:focus-within { box-shadow: inset 3px 0 0 #0a84ff; }
+.eingabe--text { resize: vertical; min-height: 4.5em; }
+.eingabe--gruppe { font-family: var(--mono); letter-spacing: 0.15em; text-transform: uppercase; }
+
+.haken-zeile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin: 0 4px 16px;
+}
+.haken { width: 22px; height: 22px; flex: none; accent-color: var(--akzent); }
+
+/* ---------- Knöpfe ---------- */
+
+.knopf {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  margin: 0 0 12px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--radius);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.knopf:disabled { opacity: 0.5; cursor: default; }
+.knopf--haupt { background: var(--akzent); color: var(--auf-akzent); }
+.knopf--zweit { background: var(--fuellung); color: var(--tinte); }
+.knopf--gefahr { background: var(--rot); color: #ffffff; }
+.knopf--text, .knopf--gefahr-text {
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 8px;
+  background: transparent;
+  color: var(--tinte);
+  font-weight: 400;
+}
+.knopf--gefahr-text { color: var(--rot); padding: 0; text-align: left; }
+.formular > .knopf--text { display: block; margin: 0 auto; }
+
+.speichern-knopf {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--unten) + 20px);
+  transform: translateX(-50%);
+  width: min(calc(100% - 2 * var(--rand)), 22rem);
+  margin: 0;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  z-index: 3;
+}
+.speichern-knopf[hidden] { display: none; }
+
+/* ---------- Meldungen ---------- */
+
+.meldung { margin: 0 4px 12px; color: var(--rot); font-size: var(--text-klein); }
+.meldung:empty { display: none; }
+
+.banner {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  font-size: var(--text-klein);
+}
+.banner p { margin: 0; }
+.banner--info { background: var(--gruen-grund); border-color: var(--gruen-rand); }
+.banner--warnung { background: var(--gelb-grund); border-color: var(--gelb-rand); }
+.banner--fehler { background: var(--rot-grund); border-color: var(--rot); }
+.banner__aktionen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.banner__aktionen .knopf { width: auto; min-height: 44px; margin: 0; }
+
+.banner-ort:empty { display: none; }
+
+/* ---------- Sperrbildschirm ---------- */
 
 .sperre {
   min-height: 100vh;
@@ -66,52 +254,73 @@ body {
     calc(var(--unten) + var(--rand))
     calc(var(--links) + var(--rand));
 }
+.sperre__inhalt { width: 100%; max-width: 24rem; text-align: center; }
+.sperre__inhalt .gruppe, .sperre__inhalt .meldung { text-align: left; }
+.sperre__symbol { display: inline-block; width: 44px; height: 44px; color: var(--tinte-2); }
+.sperre__symbol svg { width: 100%; height: 100%; }
+.sperre h1 { margin: 12px 0 20px; font-size: 28px; font-weight: 700; }
 
-.sperre__inhalt {
-  width: 100%;
-  max-width: 24rem;
-  padding: 32px 24px;
+/* ---------- Notfallblatt ---------- */
+
+.notfallschluessel {
+  margin: 0 0 16px;
+  padding: 20px 16px;
   background: var(--flaeche);
   border-radius: var(--radius);
+  font-family: var(--mono);
+  font-size: 22px;
+  letter-spacing: 0.06em;
   text-align: center;
+  word-spacing: 0.3em;
+  overflow-wrap: anywhere;
 }
 
-.sperre__symbol {
-  width: 44px;
-  height: 44px;
-  color: var(--tinte-2);
+.druck { display: none; }
+
+@page { margin: 2cm; }
+
+@media print {
+  html, body { background: #ffffff; color: #000000; }
+  #app { display: none; }
+  .druck { display: block; }
+  .notfallblatt { font-size: 12pt; line-height: 1.5; }
+  .notfallblatt h1 { font-size: 20pt; margin: 0 0 4pt; }
+  .notfallblatt h2 { font-size: 13pt; margin: 18pt 0 4pt; }
+  .notfallblatt__schluessel {
+    margin: 24pt 0;
+    padding: 16pt;
+    border: 1.5pt solid #000000;
+    font-family: var(--mono);
+    font-size: 20pt;
+    letter-spacing: 0.08em;
+    text-align: center;
+  }
 }
 
-.sperre h1 {
-  margin: 12px 0 8px;
-  font-size: 28px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
 
-.sperre p {
-  margin: 0;
-  color: var(--tinte-2);
-  font-size: 15px;
-}
+/* ---------- Mac ---------- */
 
 @media (min-width: 48rem) {
-  body { font-size: 15px; }
-  .sperre h1 { font-size: 22px; }
-  .sperre p { font-size: 13px; }
+  :root { --rand: 28px; --radius: 10px; --text: 15px; --text-klein: 13px; }
+  .titel { font-size: 26px; }
+  .knopf { min-height: 36px; width: auto; display: inline-block; margin-right: 8px; }
+  .formular > .knopf--haupt { min-width: 12rem; }
+  .sperre__inhalt .knopf--haupt { width: 100%; }
+  .speichern-knopf { left: auto; right: calc(var(--rechts) + var(--rand)); transform: none; width: auto; min-width: 10rem; }
 }
 </style>
 </head>
 <body>
-<main class="sperre" aria-labelledby="titel">
-  <div class="sperre__inhalt">
-    <svg class="sperre__symbol" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 5a3 3 0 1 1 6 0v3H9V7Zm3 6.5a1.5 1.5 0 0 1 .75 2.8V18a.75.75 0 0 1-1.5 0v-1.7A1.5 1.5 0 0 1 12 13.5Z"/>
-    </svg>
-    <h1 id="titel">Nebenkosten</h1>
-    <p>Die App ist im Aufbau. Noch lassen sich hier keine Daten eingeben oder speichern.</p>
-  </div>
-</main>
+<main id="app" class="app"></main>
+<div id="druck" class="druck"></div>
+<template id="symbol-schloss">
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 5a3 3 0 1 1 6 0v3H9V7Zm3 6.5a1.5 1.5 0 0 1 .75 2.8V18a.75.75 0 0 1-1.5 0v-1.7A1.5 1.5 0 0 1 12 13.5Z"/>
+  </svg>
+</template>
 <script>
 "use strict";
 
@@ -611,6 +820,7 @@ const Tresor = (() => {
     passwort: "nebenkosten-tresor/1/passwort",
     notfall: "nebenkosten-tresor/1/notfall",
     geraet: "nebenkosten-tresor/1/geraet",
+    entwurf: "nebenkosten-tresor/1/entwurf",
   });
   const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // Crockford-Base32
   const AES = { name: "AES-GCM", length: 256 };
@@ -862,6 +1072,30 @@ const Tresor = (() => {
     return { ...tresor, kdf, datenschluessel: { ...tresor.datenschluessel, passwort: slot } };
   }
 
+  /** Liest einen Tresor mit dem Schlüssel einer offenen Sitzung, etwa nach
+      einem Konflikt. Schlägt fehl, wenn der Tresor neu verschlüsselt wurde. */
+  async function oeffnenMitSitzung(tresor, sitzung) {
+    pruefeTresor(tresor);
+    return inhaltLesen(tresor, sitzung.schluessel);
+  }
+
+  /* ---------- Entwurf beim automatischen Sperren (SPEC 3.6) ---------- */
+
+  async function entwurfVerschluesseln(sitzung, daten) {
+    const teil = await verschluesseln(sitzung.schluessel, auffuellen(JSON.stringify(daten)), ZWECK.entwurf);
+    return { version: 1, ...teil };
+  }
+
+  async function entwurfEntschluesseln(sitzung, eintrag) {
+    if (eintrag?.version !== 1) throw fehler("format");
+    const bytes = await entschluesseln(sitzung.schluessel, eintrag, ZWECK.entwurf, "beschaedigt");
+    try {
+      return JSON.parse(lesen.decode(bytes));
+    } catch {
+      throw fehler("beschaedigt");
+    }
+  }
+
   /* ---------- Gerätedatensatz (SPEC 3.5) ---------- */
 
   async function geraetVerschluesseln(daten, passwort, { iterationen = ITERATIONEN } = {}) {
@@ -886,11 +1120,974 @@ const Tresor = (() => {
 
   return Object.freeze({
     ITERATIONEN, MIN_ITERATIONEN, MIN_PASSWORT, TresorFehler,
-    pruefePasswort, anlegen, oeffnenMitPasswort, oeffnenMitNotfall, wiederherstellen, speichern, passwortAendern,
-    geraetVerschluesseln, geraetEntschluesseln, notfallText, notfallLesen,
+    pruefePasswort, anlegen, oeffnenMitPasswort, oeffnenMitNotfall, oeffnenMitSitzung, wiederherstellen, speichern,
+    passwortAendern, geraetVerschluesseln, geraetEntschluesseln, entwurfVerschluesseln, entwurfEntschluesseln,
+    notfallText, notfallLesen,
   });
 })();
 // ==== TRESOR ENDE ====
+
+// ==== GITHUB ANFANG ====
+/* Verbindung zum Daten-Repo über die Contents-Schnittstelle (SPEC 3.3, 3.7).
+   Die Abruf-Funktion wird übergeben, damit die Tests ohne Netz laufen. Der
+   Token geht ausschließlich im Kopf Authorization an api.github.com. */
+const GitHub = (() => {
+  const API = "https://api.github.com";
+  const DATEI = "tresor.json";
+  const NACHRICHT = "Aktualisierung";
+  const MAX_DATEI = 900000; // Die Contents-Schnittstelle liefert Dateien bis 1 MB.
+
+  class GitHubFehler extends Error {
+    constructor(code, status = null) {
+      super(code);
+      this.name = "GitHubFehler";
+      this.code = code;
+      this.status = status;
+    }
+  }
+
+  /** "besitzer/name", auch aus einer kopierten github.com-Adresse. null, wenn ungültig. */
+  function repoLesen(eingabe) {
+    const wert = String(eingabe ?? "").trim()
+      .replace(/^https:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/\/+$/, "");
+    const m = wert.match(/^([A-Za-z0-9][A-Za-z0-9-]{0,38})\/([A-Za-z0-9._-]{1,100})$/);
+    if (!m || m[2] === "." || m[2] === "..") return null;
+    return `${m[1]}/${m[2]}`;
+  }
+
+  /** Token ohne Leerraum; nur Zeichen, die GitHub-Tokens haben. null, wenn ungültig. */
+  function tokenLesen(eingabe) {
+    const wert = String(eingabe ?? "").trim();
+    return /^[A-Za-z0-9_]{20,255}$/.test(wert) ? wert : null;
+  }
+
+  function verbindung(holen, repo, token) {
+    const r = repoLesen(repo);
+    const t = tokenLesen(token);
+    if (!r) throw new GitHubFehler("repo-format");
+    if (!t) throw new GitHubFehler("token-format");
+    const [besitzer, name] = r.split("/");
+    const basis = `/repos/${encodeURIComponent(besitzer)}/${encodeURIComponent(name)}`;
+
+    async function anfrage(methode, pfad, koerper) {
+      const kopf = {
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        Authorization: `Bearer ${t}`,
+      };
+      if (koerper !== undefined) kopf["Content-Type"] = "application/json";
+      try {
+        return await holen(API + pfad, {
+          method: methode,
+          headers: kopf,
+          body: koerper === undefined ? undefined : JSON.stringify(koerper),
+          cache: "no-store",
+          credentials: "omit",
+          redirect: "error",
+          referrerPolicy: "no-referrer",
+          mode: "cors",
+        });
+      } catch {
+        throw new GitHubFehler("netz");
+      }
+    }
+
+    function fehlerAus(antwort) {
+      const s = antwort.status;
+      if (s === 401) return new GitHubFehler("token", s);
+      if (s === 429 || (s === 403 && antwort.headers?.get?.("x-ratelimit-remaining") === "0")) {
+        return new GitHubFehler("limit", s);
+      }
+      if (s === 403) return new GitHubFehler("rechte", s);
+      if (s === 404) return new GitHubFehler("repo", s);
+      return new GitHubFehler("unerwartet", s);
+    }
+
+    async function json(antwort) {
+      try {
+        return await antwort.json();
+      } catch {
+        throw new GitHubFehler("unerwartet", antwort.status);
+      }
+    }
+
+    return Object.freeze({
+      repo: r,
+
+      /** Prüft Zugriff und Sichtbarkeit des Repos. */
+      async pruefen() {
+        const a = await anfrage("GET", basis);
+        if (a.status !== 200) throw fehlerAus(a);
+        const d = await json(a);
+        return { privat: d?.private === true };
+      },
+
+      /** { tresor, sha } oder null, wenn es noch keinen Tresor gibt. */
+      async lesen() {
+        // Der Zeitstempel umgeht Zwischenspeicher, die GitHub mit max-age=60 erlaubt.
+        const a = await anfrage("GET", `${basis}/contents/${DATEI}?t=${Date.now()}`);
+        if (a.status === 404) return null;
+        if (a.status !== 200) throw fehlerAus(a);
+        const d = await json(a);
+        if (d?.type !== "file" || typeof d.sha !== "string") throw new GitHubFehler("unerwartet", 200);
+        if (d.encoding !== "base64" || typeof d.content !== "string") throw new GitHubFehler("zu-gross", 200);
+        try {
+          return { tresor: JSON.parse(atob(d.content.replace(/\s/g, ""))), sha: d.sha };
+        } catch {
+          throw new GitHubFehler("beschaedigt", 200);
+        }
+      },
+
+      /** Schreibt den Tresor. Ohne sha nur, wenn es noch keinen gibt. Ergebnis: neuer sha. */
+      async schreiben(tresor, sha) {
+        let inhalt;
+        try {
+          inhalt = btoa(JSON.stringify(tresor));
+        } catch {
+          throw new GitHubFehler("unerwartet");
+        }
+        if (inhalt.length > MAX_DATEI) throw new GitHubFehler("zu-gross");
+        const koerper = { message: NACHRICHT, content: inhalt };
+        if (sha) koerper.sha = sha;
+        const a = await anfrage("PUT", `${basis}/contents/${DATEI}`, koerper);
+        if (a.status === 409 || a.status === 422) throw new GitHubFehler("konflikt", a.status);
+        if (a.status !== 200 && a.status !== 201) throw fehlerAus(a);
+        const d = await json(a);
+        if (typeof d?.content?.sha !== "string") throw new GitHubFehler("unerwartet", a.status);
+        return d.content.sha;
+      },
+    });
+  }
+
+  return Object.freeze({ DATEI, NACHRICHT, GitHubFehler, repoLesen, tokenLesen, verbindung });
+})();
+// ==== GITHUB ENDE ====
+
+// ==== ABLAUF ANFANG ====
+/* Einrichten, Entsperren, Laden, Speichern und Sperren (SPEC 3.5 bis 3.7).
+   Ohne Zugriff auf die Seite: Speicher und Abruf werden übergeben. Hier
+   entscheidet sich, was auf dem Gerät liegt; Klartext gehört nie dazu. */
+const Ablauf = (() => {
+  const ORT = Object.freeze({
+    geraet: "nk:geraet",
+    entwurf: "nk:entwurf",
+    revision: "nk:revision",
+    sicherung: "nk:sicherung",
+  });
+  const SPERRZEIT = 60 * 60 * 1000;
+
+  class AblaufFehler extends Error {
+    constructor(code) {
+      super(code);
+      this.name = "AblaufFehler";
+      this.code = code;
+    }
+  }
+  const fehler = (code) => new AblaufFehler(code);
+
+  const leererInhalt = () => ({
+    schema: 1,
+    revision: 0,
+    vermieter: { name: "", anschrift: [], zahlungshinweis: "" },
+    haeuser: [],
+    mietverhaeltnisse: [],
+    jahre: [],
+  });
+
+  const kopie = (x) => JSON.parse(JSON.stringify(x));
+
+  /** Notfallgruppe so lesen wie Tresor.notfallLesen: groß, ohne Trenner, O→0, I/L→1. */
+  const gruppeNormal = (s) => String(s ?? "").toUpperCase().replace(/[\s-]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
+
+  function erstellen({ speicher, holen, jetzt = () => Date.now(), sperrzeit = SPERRZEIT }) {
+    let sitzung = null;
+    let einrichtung = null;
+    let nachziehen = null;
+    let letzteAktivitaet = jetzt();
+
+    function lies(ort) {
+      try {
+        return speicher.getItem(ort);
+      } catch {
+        return null;
+      }
+    }
+    function schreib(ort, wert) {
+      try {
+        speicher.setItem(ort, wert);
+      } catch {
+        throw fehler("speicher");
+      }
+    }
+    function entferne(ort) {
+      try {
+        speicher.removeItem(ort);
+      } catch {
+        /* nichts zu tun */
+      }
+    }
+
+    function gesehen() {
+      const n = Number(lies(ORT.revision));
+      return Number.isSafeInteger(n) && n >= 0 ? n : 0;
+    }
+    function merke(revision) {
+      if (revision > gesehen()) schreib(ORT.revision, String(revision));
+    }
+
+    function status() {
+      if (sitzung) return "entsperrt";
+      return lies(ORT.geraet) ? "gesperrt" : "einrichten";
+    }
+
+    function offen() {
+      if (!sitzung) throw fehler("gesperrt");
+      return sitzung;
+    }
+
+    function oeffnen(verbindung, gelesen, offenErgebnis) {
+      sitzung = {
+        schluessel: offenErgebnis.sitzung,
+        verbindung,
+        tresor: gelesen.tresor,
+        sha: gelesen.sha,
+        inhalt: offenErgebnis.inhalt,
+        geaendert: false,
+      };
+      letzteAktivitaet = jetzt();
+      const aelter = (sitzung.inhalt.revision ?? 0) < gesehen();
+      if (!aelter) merke(sitzung.inhalt.revision ?? 0);
+      return { aelter, entwurf: lies(ORT.entwurf) !== null };
+    }
+
+    async function pruefeVerbindung(verbindung) {
+      const { privat } = await verbindung.pruefen();
+      if (!privat) throw fehler("repo-oeffentlich");
+    }
+
+    /* ---------- Einrichten ---------- */
+
+    async function verbinden(repo, token) {
+      const verbindung = GitHub.verbindung(holen, repo, token);
+      await pruefeVerbindung(verbindung);
+      const gelesen = await verbindung.lesen();
+      einrichtung = {
+        verbindung,
+        daten: { repo: verbindung.repo, token: GitHub.tokenLesen(token) },
+        gelesen,
+      };
+      return { vorhanden: gelesen !== null };
+    }
+
+    async function ersterTresor(passwort) {
+      if (!einrichtung || einrichtung.gelesen) throw fehler("ablauf");
+      const neu = await Tresor.anlegen(leererInhalt(), passwort);
+      const geraet = await Tresor.geraetVerschluesseln(einrichtung.daten, passwort);
+      const [a, b] = crypto.getRandomValues(new Uint8Array(2));
+      const erste = a % 7;
+      const zweite = (erste + 1 + (b % 6)) % 7;
+      const gruppen = [Math.min(erste, zweite), Math.max(erste, zweite)];
+      einrichtung.neu = { ...neu, geraet, gruppen };
+      return { notfall: neu.notfall, gruppen };
+    }
+
+    async function notfallBestaetigen(eingaben) {
+      const neu = einrichtung?.neu;
+      if (!neu) throw fehler("ablauf");
+      const teile = neu.notfall.split("-");
+      if (!neu.gruppen.every((g, i) => gruppeNormal(eingaben?.[i]) === teile[g])) throw fehler("notfall-gruppen");
+      // Erst das Gerät, dann GitHub: scheitert eines, bleibt nichts Halbes zurück.
+      schreib(ORT.geraet, JSON.stringify(neu.geraet));
+      let sha;
+      try {
+        sha = await einrichtung.verbindung.schreiben(neu.tresor, null);
+      } catch (e) {
+        entferne(ORT.geraet);
+        throw e;
+      }
+      entferne(ORT.entwurf);
+      entferne(ORT.revision);
+      const ergebnis = oeffnen(einrichtung.verbindung, { tresor: neu.tresor, sha }, { sitzung: neu.sitzung, inhalt: leererInhalt() });
+      einrichtung = null;
+      return ergebnis;
+    }
+
+    async function weiteresGeraet(passwort) {
+      const gelesen = einrichtung?.gelesen;
+      if (!gelesen) throw fehler("ablauf");
+      const offenErgebnis = await Tresor.oeffnenMitPasswort(gelesen.tresor, passwort);
+      const geraet = await Tresor.geraetVerschluesseln(einrichtung.daten, passwort);
+      schreib(ORT.geraet, JSON.stringify(geraet));
+      entferne(ORT.entwurf);
+      const ergebnis = oeffnen(einrichtung.verbindung, gelesen, offenErgebnis);
+      einrichtung = null;
+      return ergebnis;
+    }
+
+    function einrichtenAbbrechen() {
+      einrichtung = null;
+    }
+
+    /* ---------- Entsperren ---------- */
+
+    async function geraetLesen(passwort) {
+      const roh = lies(ORT.geraet);
+      if (!roh) throw fehler("kein-geraet");
+      let eintrag;
+      try {
+        eintrag = JSON.parse(roh);
+      } catch {
+        throw fehler("geraet-beschaedigt");
+      }
+      try {
+        return await Tresor.geraetEntschluesseln(eintrag, passwort);
+      } catch (e) {
+        throw fehler(e?.code === "passwort-falsch" ? "passwort-falsch" : "geraet-beschaedigt");
+      }
+    }
+
+    async function entsperren(passwort) {
+      nachziehen = null;
+      const daten = await geraetLesen(passwort);
+      const verbindung = GitHub.verbindung(holen, daten.repo, daten.token);
+      const gelesen = await verbindung.lesen();
+      if (!gelesen) throw fehler("tresor-fehlt");
+      let offenErgebnis;
+      try {
+        offenErgebnis = await Tresor.oeffnenMitPasswort(gelesen.tresor, passwort);
+      } catch (e) {
+        if (e?.code !== "passwort-falsch") throw e;
+        // Das Gerät kennt dieses Passwort, der Tresor nicht mehr: auf einem
+        // anderen Gerät wurde das Passwort geändert.
+        nachziehen = { daten, verbindung, gelesen };
+        throw fehler("passwort-anders");
+      }
+      return oeffnen(verbindung, gelesen, offenErgebnis);
+    }
+
+    /** Nach "passwort-anders": mit dem neuen Passwort öffnen und das Gerät nachziehen. */
+    async function mitNeuemPasswort(neuesPasswort) {
+      if (!nachziehen) throw fehler("ablauf");
+      const { daten, verbindung, gelesen } = nachziehen;
+      const offenErgebnis = await Tresor.oeffnenMitPasswort(gelesen.tresor, neuesPasswort);
+      schreib(ORT.geraet, JSON.stringify(await Tresor.geraetVerschluesseln(daten, neuesPasswort)));
+      nachziehen = null;
+      return oeffnen(verbindung, gelesen, offenErgebnis);
+    }
+
+    /** Nach einem abgelaufenen Token: neuen Token prüfen und auf dem Gerät hinterlegen. */
+    async function tokenErneuern(passwort, neuerToken) {
+      const daten = await geraetLesen(passwort);
+      const verbindung = GitHub.verbindung(holen, daten.repo, neuerToken);
+      await pruefeVerbindung(verbindung);
+      const neu = { repo: daten.repo, token: GitHub.tokenLesen(neuerToken) };
+      schreib(ORT.geraet, JSON.stringify(await Tresor.geraetVerschluesseln(neu, passwort)));
+    }
+
+    /* ---------- Arbeiten ---------- */
+
+    function daten() {
+      return kopie(offen().inhalt);
+    }
+
+    function aendern(aenderung) {
+      const s = offen();
+      aenderung(s.inhalt);
+      s.geaendert = true;
+      letzteAktivitaet = jetzt();
+    }
+
+    function geaendert() {
+      return sitzung?.geaendert === true;
+    }
+
+    async function speichern({ ueberschreiben = false } = {}) {
+      const s = offen();
+      let basis = s.tresor;
+      let sha = s.sha;
+      let revision = s.inhalt.revision ?? 0;
+      if (ueberschreiben) {
+        const aktuell = await s.verbindung.lesen();
+        if (aktuell) {
+          let fremd;
+          try {
+            fremd = await Tresor.oeffnenMitSitzung(aktuell.tresor, s.schluessel);
+          } catch {
+            throw fehler("anderer-schluessel");
+          }
+          basis = aktuell.tresor;
+          sha = aktuell.sha;
+          revision = Math.max(revision, fremd.revision ?? 0);
+        } else {
+          sha = null;
+        }
+      }
+      const inhalt = { ...s.inhalt, revision: revision + 1 };
+      const tresor = await Tresor.speichern(basis, inhalt, s.schluessel);
+      const neuerSha = await s.verbindung.schreiben(tresor, sha);
+      Object.assign(s, { tresor, sha: neuerSha, inhalt, geaendert: false });
+      merke(inhalt.revision);
+      entferne(ORT.entwurf);
+      letzteAktivitaet = jetzt();
+      return inhalt.revision;
+    }
+
+    /** Aktuellen Stand von GitHub holen; eigene Änderungen gehen verloren. */
+    async function neuLaden() {
+      const s = offen();
+      const aktuell = await s.verbindung.lesen();
+      if (!aktuell) throw fehler("tresor-fehlt");
+      let inhalt;
+      try {
+        inhalt = await Tresor.oeffnenMitSitzung(aktuell.tresor, s.schluessel);
+      } catch {
+        sitzung = null;
+        throw fehler("anderer-schluessel");
+      }
+      Object.assign(s, { tresor: aktuell.tresor, sha: aktuell.sha, inhalt, geaendert: false });
+      merke(inhalt.revision ?? 0);
+      entferne(ORT.entwurf);
+      return inhalt.revision ?? 0;
+    }
+
+    /* ---------- Sperren und Entwurf ---------- */
+
+    async function sperren() {
+      const s = sitzung;
+      sitzung = null;
+      nachziehen = null;
+      einrichtung = null;
+      if (s?.geaendert) {
+        const eintrag = await Tresor.entwurfVerschluesseln(s.schluessel, { basis: s.inhalt.revision ?? 0, inhalt: s.inhalt });
+        schreib(ORT.entwurf, JSON.stringify(eintrag));
+      }
+    }
+
+    function aktivitaet() {
+      letzteAktivitaet = jetzt();
+    }
+
+    /** Sperrt nach der Sperrzeit ohne Bedienung. true, wenn gesperrt wurde. */
+    async function pruefeSperre() {
+      if (sitzung && jetzt() - letzteAktivitaet >= sperrzeit) {
+        await sperren();
+        return true;
+      }
+      return false;
+    }
+
+    /** Liest den Entwurf. null, wenn keiner da ist oder er nicht zu diesem Tresor passt. */
+    async function entwurf() {
+      const s = offen();
+      const roh = lies(ORT.entwurf);
+      if (!roh) return null;
+      try {
+        const e = await Tresor.entwurfEntschluesseln(s.schluessel, JSON.parse(roh));
+        return { basis: e.basis, aktuell: s.inhalt.revision ?? 0, veraltet: e.basis !== (s.inhalt.revision ?? 0) };
+      } catch {
+        entferne(ORT.entwurf);
+        return null;
+      }
+    }
+
+    async function entwurfUebernehmen() {
+      const s = offen();
+      const roh = lies(ORT.entwurf);
+      if (!roh) throw fehler("ablauf");
+      const e = await Tresor.entwurfEntschluesseln(s.schluessel, JSON.parse(roh));
+      s.inhalt = { ...e.inhalt, revision: s.inhalt.revision ?? 0 };
+      s.geaendert = true;
+      entferne(ORT.entwurf);
+    }
+
+    function entwurfVerwerfen() {
+      entferne(ORT.entwurf);
+    }
+
+    /** Entfernt alles, was die App auf diesem Gerät abgelegt hat. */
+    function geraetEntfernen() {
+      sitzung = null;
+      einrichtung = null;
+      nachziehen = null;
+      for (const ort of Object.values(ORT)) entferne(ort);
+    }
+
+    return Object.freeze({
+      status, verbinden, ersterTresor, notfallBestaetigen, weiteresGeraet, einrichtenAbbrechen,
+      entsperren, mitNeuemPasswort, tokenErneuern,
+      daten, aendern, geaendert, speichern, neuLaden,
+      sperren, aktivitaet, pruefeSperre, entwurf, entwurfUebernehmen, entwurfVerwerfen, geraetEntfernen,
+    });
+  }
+
+  return Object.freeze({ ORT, SPERRZEIT, AblaufFehler, leererInhalt, erstellen });
+})();
+// ==== ABLAUF ENDE ====
+
+/* ---------- Oberfläche ----------
+   Baut die Ansichten ausschließlich mit createElement und textContent.
+   Alles, was Daten betrifft, läuft über Ablauf. */
+const Oberflaeche = (() => {
+  let ablauf = null;
+  let speichernKnopf = null;
+  let beobachter = null;
+  let naechsterBeobachter = null;
+
+  const TEXTE = Object.freeze({
+    "netz": "GitHub ist gerade nicht erreichbar. Prüfe die Internetverbindung und versuche es noch einmal.",
+    "token": "Der Token ist abgelaufen oder ungültig.",
+    "rechte": "Der Token darf das Daten-Repository nicht lesen oder schreiben. Er braucht „Contents: Read and write“ für genau dieses Repository.",
+    "limit": "GitHub hat zu viele Anfragen gezählt. Versuche es in einigen Minuten noch einmal.",
+    "repo": "Das Daten-Repository wurde nicht gefunden, oder der Token hat keinen Zugriff darauf. Prüfe den Namen und die Freigabe des Tokens.",
+    "repo-format": "Gib das Daten-Repository als „organisation/name“ ein.",
+    "token-format": "Der Token sieht unvollständig aus. Kopiere ihn noch einmal vollständig von github.com.",
+    "repo-oeffentlich": "Das Daten-Repository ist öffentlich. Stelle es auf github.com auf „Private“, bevor du weitermachst.",
+    "zu-gross": "Der Tresor ist zu groß für die GitHub-Schnittstelle.",
+    "beschaedigt": "Die Datei im Daten-Repository ist beschädigt.",
+    "format": "Die Datei im Daten-Repository ist kein Tresor dieser App.",
+    "iterationen": "Der Tresor ist zu schwach geschützt und wird deshalb nicht geöffnet.",
+    "unerwartet": "GitHub hat unerwartet geantwortet. Versuche es noch einmal.",
+    "konflikt": "Auf einem anderen Gerät wurde inzwischen gespeichert.",
+    "passwort-falsch": "Das Passwort stimmt nicht.",
+    "passwort-zu-kurz": "Das Passwort muss mindestens 12 Zeichen lang sein.",
+    "passwort-anders": "Das Passwort wurde auf einem anderen Gerät geändert. Gib das neue Passwort ein.",
+    "notfall-gruppen": "Die Gruppen stimmen nicht mit dem Notfallblatt überein. Prüfe den Ausdruck.",
+    "tresor-fehlt": "Im Daten-Repository liegt kein Tresor. Wurde die Datei gelöscht oder umbenannt?",
+    "geraet-beschaedigt": "Die Angaben auf diesem Gerät sind beschädigt. Richte das Gerät neu ein.",
+    "anderer-schluessel": "Der Tresor wurde auf einem anderen Gerät neu verschlüsselt. Entsperre die App neu.",
+    "speicher": "Dieser Browser erlaubt der App nicht, etwas auf dem Gerät abzulegen. Öffne sie nicht in einem privaten Fenster.",
+    "gesperrt": "Die App ist gesperrt.",
+  });
+
+  function meldungstext(fehler) {
+    const text = TEXTE[fehler?.code] ?? "Etwas ist schiefgegangen. Versuche es noch einmal.";
+    return fehler?.code === "unerwartet" && fehler.status ? `${text} (Antwort ${fehler.status})` : text;
+  }
+
+  /* ---------- Bausteine ---------- */
+
+  function h(tag, eigenschaften = {}, ...kinder) {
+    const knoten = document.createElement(tag);
+    for (const [name, wert] of Object.entries(eigenschaften ?? {})) {
+      if (wert === undefined || wert === null || wert === false) continue;
+      if (name === "klasse") knoten.className = wert;
+      else if (name.startsWith("bei")) knoten.addEventListener(name.slice(3).toLowerCase(), wert);
+      else if (name === "wert") knoten.value = wert;
+      else knoten.setAttribute(name, wert === true ? "" : String(wert));
+    }
+    for (const kind of kinder.flat(Infinity)) {
+      if (kind === null || kind === undefined || kind === false) continue;
+      knoten.append(kind instanceof Node ? kind : String(kind));
+    }
+    return knoten;
+  }
+
+  function symbol(name) {
+    const vorlage = document.getElementById(`symbol-${name}`);
+    return vorlage ? vorlage.content.cloneNode(true) : null;
+  }
+
+  function zeige(...inhalt) {
+    speichernKnopf = null;
+    beobachter?.disconnect();
+    beobachter = naechsterBeobachter;
+    naechsterBeobachter = null;
+    document.getElementById("app").replaceChildren(...inhalt);
+    const ziel = document.querySelector("[data-fokus]");
+    if (ziel) ziel.focus();
+  }
+
+  /** Seite mit großem Titel; die Kopfleiste zeigt den Titel klein, sobald der große verschwindet. */
+  function seite(titel, { aktionen = [], klein = false } = {}, ...inhalt) {
+    const kopf = h("header", { klasse: "kopf" },
+      h("span", { klasse: "kopf__titel", "aria-hidden": "true" }, titel),
+      h("div", { klasse: "kopf__aktionen" }, aktionen));
+    const gross = h("h1", { klasse: "titel" }, titel);
+    if ("IntersectionObserver" in window) {
+      naechsterBeobachter = new IntersectionObserver(([e]) => kopf.classList.toggle("kopf--kompakt", !e.isIntersecting));
+      naechsterBeobachter.observe(gross);
+    }
+    return h("div", { klasse: "seite" }, kopf,
+      h("div", { klasse: klein ? "spalte spalte--schmal" : "spalte" }, gross, inhalt));
+  }
+
+  const absatz = (...kinder) => h("p", { klasse: "absatz" }, kinder);
+  const klein = (...kinder) => h("p", { klasse: "klein" }, kinder);
+
+  function eingabe(eigenschaften) {
+    return h("input", { klasse: "eingabe", spellcheck: "false", autocapitalize: "off", ...eigenschaften });
+  }
+
+  let feldZaehler = 0;
+  function feld(beschriftung, steuerung, erklaerung) {
+    const id = `feld-${++feldZaehler}`;
+    steuerung.id = id;
+    return h("div", { klasse: "feld" },
+      h("label", { klasse: "feld__name", for: id }, beschriftung),
+      steuerung,
+      erklaerung ? h("span", { klasse: "feld__erklaerung" }, erklaerung) : null);
+  }
+
+  const gruppe = (...felder) => h("div", { klasse: "gruppe" }, felder);
+
+  function knopf(text, { art = "haupt", typ = "button", bei } = {}) {
+    return h("button", { klasse: `knopf knopf--${art}`, type: typ, beiClick: bei }, text);
+  }
+
+  /**
+   * Formular mit Meldungsfeld. Während die Arbeit läuft, sind alle Felder
+   * gesperrt; ein Fehler erscheint über dem Absende-Knopf, nie als Dialog.
+   */
+  function formular(arbeit, ...inhalt) {
+    const meldung = h("p", { klasse: "meldung", role: "alert", "aria-live": "assertive" });
+    const form = h("form", { klasse: "formular", novalidate: true }, inhalt);
+    const absenden = form.querySelector("button[type=submit]");
+    if (absenden) absenden.before(meldung); else form.append(meldung);
+    form.addEventListener("submit", async (ereignis) => {
+      ereignis.preventDefault();
+      if (form.getAttribute("aria-busy") === "true") return;
+      meldung.textContent = "";
+      const steuerungen = [...form.querySelectorAll("input, button, textarea")];
+      steuerungen.forEach((s) => { s.disabled = true; });
+      form.setAttribute("aria-busy", "true");
+      try {
+        await arbeit({ melde: (text) => { meldung.textContent = text; } });
+      } catch (fehler) {
+        meldung.textContent = meldungstext(fehler);
+      } finally {
+        form.removeAttribute("aria-busy");
+        steuerungen.forEach((s) => { s.disabled = false; });
+      }
+    });
+    return form;
+  }
+
+  function hinweisKasten(art, text, ...aktionen) {
+    return h("div", { klasse: `banner banner--${art}`, role: art === "fehler" ? "alert" : "status" },
+      h("p", {}, text),
+      aktionen.length ? h("div", { klasse: "banner__aktionen" }, aktionen) : null);
+  }
+
+  /* ---------- Einrichten ---------- */
+
+  function zeigeEinrichten() {
+    const repo = eingabe({ name: "repo", autocomplete: "off", placeholder: "organisation/daten", "data-fokus": true });
+    const token = eingabe({ type: "password", name: "token", autocomplete: "off", placeholder: "github_pat_…" });
+    zeige(seite("Gerät einrichten", { klein: true },
+      absatz("Die App speichert ihre Daten verschlüsselt in einem privaten GitHub-Repository. Dieses Gerät braucht dafür einmal den Namen des Repositorys und einen Zugangsschlüssel (Token)."),
+      formular(async () => {
+        const { vorhanden } = await ablauf.verbinden(repo.value, token.value);
+        token.value = "";
+        if (vorhanden) zeigeWeiteresGeraet(); else zeigeNeuerTresor();
+      },
+      gruppe(
+        feld("Daten-Repository", repo),
+        feld("Token", token)),
+      knopf("Verbinden", { typ: "submit" })),
+      klein("Den Token erstellst du auf github.com unter Settings → Developer settings → Fine-grained tokens. Er braucht nur Zugriff auf das Daten-Repository und dort nur „Contents: Read and write“. Erstelle ihn am besten direkt auf diesem Gerät, damit er nicht über Nachrichten oder Notizen wandert.",
+        " ",
+        h("a", { href: "https://github.com/settings/personal-access-tokens/new", target: "_blank", rel: "noopener noreferrer" }, "Token erstellen"))));
+  }
+
+  function zeigeNeuerTresor() {
+    const passwort = eingabe({ type: "password", name: "neues-passwort", autocomplete: "new-password", "data-fokus": true });
+    const wiederholung = eingabe({ type: "password", name: "wiederholung", autocomplete: "new-password" });
+    const verstanden = h("input", { type: "checkbox", klasse: "haken", id: "verstanden" });
+    zeige(seite("Tresor anlegen", { klein: true },
+      absatz("Im Daten-Repository liegt noch kein Tresor. Lege ihn jetzt an. Das Passwort schützt alle Daten; es wird nirgends gespeichert."),
+      formular(async ({ melde }) => {
+        if (Tresor.pruefePasswort(passwort.value)) { melde(TEXTE["passwort-zu-kurz"]); return; }
+        if (passwort.value !== wiederholung.value) { melde("Die beiden Passwörter sind nicht gleich."); return; }
+        if (!verstanden.checked) { melde("Bitte bestätige, dass du den Hinweis verstanden hast."); return; }
+        const { notfall, gruppen } = await ablauf.ersterTresor(passwort.value);
+        passwort.value = "";
+        wiederholung.value = "";
+        zeigeNotfall(notfall, gruppen);
+      },
+      gruppe(
+        feld("Passwort", passwort, "Mindestens 12 Zeichen. Am besten ein Satz oder vier bis fünf Wörter."),
+        feld("Passwort wiederholen", wiederholung)),
+      hinweisKasten("warnung",
+        "Ohne Passwort und ohne Notfallblatt sind die Daten verloren. Niemand kann sie wiederherstellen. Bewahre das Passwort sicher auf, etwa in einem Passwortmanager oder auf Papier an einem sicheren Ort."),
+      h("label", { klasse: "haken-zeile", for: "verstanden" }, verstanden, h("span", {}, "Ich habe das verstanden.")),
+      knopf("Tresor anlegen", { typ: "submit" }),
+      knopf("Abbrechen", { art: "text", bei: () => { ablauf.einrichtenAbbrechen(); zeigeEinrichten(); } }))));
+  }
+
+  function notfallblattDrucken(notfall) {
+    const adresse = `${location.origin}${location.pathname}`;
+    document.getElementById("druck").replaceChildren(
+      h("section", { klasse: "notfallblatt" },
+        h("h1", {}, "Notfallblatt Nebenkosten"),
+        h("p", {}, `Erstellt am ${new Date().toLocaleDateString("de-DE")}`),
+        h("p", { klasse: "notfallblatt__schluessel" }, notfall),
+        h("h2", {}, "Wozu dieses Blatt da ist"),
+        h("p", {}, "Mit diesem Notfallschlüssel lassen sich die Daten der App öffnen, wenn das Passwort vergessen ist. Wer diesen Schlüssel hat und Zugriff auf das Daten-Repository bekommt, kann alle Daten lesen."),
+        h("h2", {}, "Aufbewahren"),
+        h("p", {}, "Getrennt vom Passwort an einem sicheren Ort, etwa bei wichtigen Unterlagen. Nicht fotografieren, nicht als PDF speichern, nicht verschicken."),
+        h("h2", {}, "Benutzen"),
+        h("p", {}, `App öffnen: ${adresse}`),
+        h("p", {}, "Auf dem Sperrbildschirm „Passwort vergessen?“ wählen, den Schlüssel eintippen und ein neues Passwort festlegen. Groß- und Kleinschreibung und die Bindestriche sind dabei egal.")));
+    window.print();
+  }
+
+  function zeigeNotfall(notfall, gruppen) {
+    const [erste, zweite] = gruppen.map((g) => g + 1);
+    const a = eingabe({ name: "gruppe-a", autocomplete: "off", autocapitalize: "characters", maxlength: "4", klasse: "eingabe eingabe--gruppe" });
+    const b = eingabe({ name: "gruppe-b", autocomplete: "off", autocapitalize: "characters", maxlength: "4", klasse: "eingabe eingabe--gruppe" });
+    zeige(seite("Notfallblatt", { klein: true },
+      absatz("Mit diesem Notfallschlüssel lassen sich die Daten öffnen, wenn das Passwort vergessen ist. Er wird nur jetzt angezeigt."),
+      h("p", { klasse: "notfallschluessel", "aria-label": `Notfallschlüssel ${notfall.split("-").join(", ")}` }, notfall),
+      hinweisKasten("warnung", "Drucke das Blatt auf Papier aus und bewahre es getrennt vom Passwort sicher auf. Nicht fotografieren und nicht als PDF speichern."),
+      knopf("Notfallblatt drucken", { art: "zweit", bei: () => notfallblattDrucken(notfall) }),
+      formular(async () => {
+        const ergebnis = await ablauf.notfallBestaetigen([a.value, b.value]);
+        document.getElementById("druck").replaceChildren();
+        zeigeArbeit(ergebnis, "Der Tresor ist angelegt und gespeichert.");
+      },
+      absatz(`Gib zur Kontrolle die ${erste}. und die ${zweite}. Gruppe vom Ausdruck ein.`),
+      gruppe(
+        feld(`${erste}. Gruppe`, a),
+        feld(`${zweite}. Gruppe`, b)),
+      knopf("Bestätigen und Tresor speichern", { typ: "submit" }))));
+  }
+
+  function zeigeWeiteresGeraet() {
+    const passwort = eingabe({ type: "password", name: "passwort", autocomplete: "current-password", "data-fokus": true });
+    zeige(seite("Gerät hinzufügen", { klein: true },
+      absatz("Im Daten-Repository liegt bereits ein Tresor. Gib das Passwort ein, um dieses Gerät hinzuzufügen."),
+      formular(async () => {
+        const ergebnis = await ablauf.weiteresGeraet(passwort.value);
+        passwort.value = "";
+        zeigeArbeit(ergebnis, "Dieses Gerät ist eingerichtet.");
+      },
+      gruppe(feld("Passwort", passwort)),
+      knopf("Gerät hinzufügen", { typ: "submit" }),
+      knopf("Abbrechen", { art: "text", bei: () => { ablauf.einrichtenAbbrechen(); zeigeEinrichten(); } }))));
+  }
+
+  /* ---------- Sperrbildschirm ---------- */
+
+  function neuEinrichten() {
+    if (!window.confirm("Dieses Gerät neu einrichten? Token und Repository-Name werden von diesem Gerät gelöscht. Die Daten auf GitHub bleiben erhalten.")) return;
+    ablauf.geraetEntfernen();
+    zeigeEinrichten();
+  }
+
+  function zeigeSperre(info) {
+    const passwort = eingabe({ type: "password", name: "passwort", autocomplete: "current-password", "data-fokus": true });
+    const zusatz = h("div", { klasse: "zusatz" });
+    let modus = "passwort";
+    let token = null;
+    let neues = null;
+
+    const form = formular(async ({ melde }) => {
+      if (modus === "token") {
+        await ablauf.tokenErneuern(passwort.value, token.value);
+        token.value = "";
+      }
+      try {
+        const ergebnis = modus === "anders"
+          ? await ablauf.mitNeuemPasswort(neues.value)
+          : await ablauf.entsperren(passwort.value);
+        passwort.value = "";
+        zeigeArbeit(ergebnis);
+      } catch (fehler) {
+        if (fehler?.code === "token") {
+          modus = "token";
+          token = eingabe({ type: "password", name: "token", autocomplete: "off", placeholder: "github_pat_…" });
+          zusatz.replaceChildren(gruppe(feld("Neuer Token", token,
+            "Erstelle auf github.com einen neuen Fine-grained Token für das Daten-Repository mit „Contents: Read and write“.")));
+          melde(`${TEXTE.token} Gib einen neuen ein.`);
+          return;
+        }
+        if (fehler?.code === "passwort-anders") {
+          modus = "anders";
+          neues = eingabe({ type: "password", name: "neues-passwort", autocomplete: "current-password" });
+          zusatz.replaceChildren(gruppe(feld("Neues Passwort", neues)));
+          melde(TEXTE["passwort-anders"]);
+          return;
+        }
+        if (fehler?.code === "passwort-falsch") {
+          melde(modus === "anders" ? TEXTE["passwort-falsch"]
+            : `${TEXTE["passwort-falsch"]} Wurde es auf einem anderen Gerät geändert, gib hier zuerst das bisherige ein.`);
+          return;
+        }
+        throw fehler;
+      }
+    },
+    gruppe(feld("Passwort", passwort)),
+    zusatz,
+    knopf("Entsperren", { typ: "submit" }));
+
+    zeige(h("div", { klasse: "sperre" },
+      h("div", { klasse: "sperre__inhalt" },
+        h("span", { klasse: "sperre__symbol" }, symbol("schloss")),
+        h("h1", {}, "Nebenkosten"),
+        info ? h("p", { klasse: "klein" }, info) : null,
+        form,
+        knopf("Gerät neu einrichten", { art: "text", bei: neuEinrichten }))));
+  }
+
+  /* ---------- Entsperrt ---------- */
+
+  function speichernAnzeigen() {
+    if (!speichernKnopf) return;
+    speichernKnopf.hidden = !ablauf.geaendert();
+  }
+
+  async function speichern(ueberschreiben = false) {
+    const leiste = document.getElementById("banner");
+    try {
+      speichernKnopf.disabled = true;
+      await ablauf.speichern({ ueberschreiben });
+      zeigeBanner(hinweisKasten("info", "Gespeichert."));
+    } catch (fehler) {
+      if (fehler?.code === "konflikt") {
+        zeigeBanner(hinweisKasten("warnung",
+          `${TEXTE.konflikt} Neu laden holt deren Stand und verwirft deine Änderungen. Überschreiben ersetzt deren Stand durch deinen.`,
+          knopf("Neu laden", { art: "zweit", bei: async () => {
+            try { await ablauf.neuLaden(); zeigeArbeit({}, "Der aktuelle Stand ist geladen."); } catch (e) { fehlerAnzeigen(e); }
+          } }),
+          knopf("Überschreiben", { art: "gefahr", bei: () => speichern(true) })));
+      } else {
+        fehlerAnzeigen(fehler);
+      }
+    } finally {
+      if (speichernKnopf) speichernKnopf.disabled = false;
+      speichernAnzeigen();
+      if (leiste) leiste.scrollIntoView({ block: "nearest" });
+    }
+  }
+
+  function zeigeBanner(...kaesten) {
+    const ort = document.getElementById("banner");
+    if (ort) ort.replaceChildren(...kaesten);
+  }
+
+  function fehlerAnzeigen(fehler) {
+    if (ablauf.status() !== "entsperrt") { zeigeSperre(meldungstext(fehler)); return; }
+    zeigeBanner(hinweisKasten("fehler", meldungstext(fehler)));
+  }
+
+  async function sperren(info) {
+    await ablauf.sperren();
+    zeigeSperre(info);
+  }
+
+  async function entwurfAnbieten() {
+    const e = await ablauf.entwurf();
+    if (!e) return null;
+    const text = e.veraltet
+      ? "Beim automatischen Sperren gab es ungespeicherte Änderungen. Sie beruhen auf einem älteren Stand: Übernommen und gespeichert ersetzen sie Änderungen von einem anderen Gerät."
+      : "Beim automatischen Sperren gab es ungespeicherte Änderungen.";
+    return hinweisKasten("warnung", text,
+      knopf("Übernehmen", { art: "zweit", bei: async () => { await ablauf.entwurfUebernehmen(); zeigeArbeit({}, "Die Änderungen sind übernommen, aber noch nicht gespeichert."); } }),
+      knopf("Verwerfen", { art: "text", bei: () => { ablauf.entwurfVerwerfen(); zeigeArbeit({}); } }));
+  }
+
+  function vermieterFormular() {
+    const d = ablauf.daten().vermieter ?? {};
+    const anschrift = Array.isArray(d.anschrift) ? d.anschrift : [];
+    const name = eingabe({ name: "vermieter-name", autocomplete: "off", wert: d.name ?? "", autocapitalize: "words" });
+    const zeile1 = eingabe({ name: "vermieter-strasse", autocomplete: "off", wert: anschrift[0] ?? "", autocapitalize: "words" });
+    const zeile2 = eingabe({ name: "vermieter-ort", autocomplete: "off", wert: anschrift[1] ?? "", autocapitalize: "words" });
+    const zahlung = h("textarea", { klasse: "eingabe eingabe--text", name: "zahlungshinweis", rows: "3", spellcheck: "true" });
+    zahlung.value = d.zahlungshinweis ?? "";
+    const uebernehmen = () => {
+      ablauf.aendern((inhalt) => {
+        inhalt.vermieter = {
+          ...(inhalt.vermieter ?? {}),
+          name: name.value.trim(),
+          anschrift: [zeile1.value.trim(), zeile2.value.trim()].filter(Boolean),
+          zahlungshinweis: zahlung.value.trim(),
+        };
+      });
+      speichernAnzeigen();
+    };
+    for (const f of [name, zeile1, zeile2, zahlung]) f.addEventListener("input", uebernehmen);
+    return h("section", { klasse: "abschnitt" },
+      h("h2", { klasse: "abschnitt__titel" }, "Vermieter"),
+      gruppe(
+        feld("Name", name),
+        feld("Straße und Hausnummer", zeile1),
+        feld("PLZ und Ort", zeile2),
+        feld("Zahlungshinweis", zahlung, "Steht auf jeder Abrechnung unter dem Ergebnis.")),
+      klein("Diese Angaben stehen als Absender auf den Abrechnungen."));
+  }
+
+  async function zeigeArbeit(ergebnis = {}, info = null) {
+    const kaesten = [];
+    if (info) kaesten.push(hinweisKasten("info", info));
+    if (ergebnis.aelter) {
+      kaesten.push(hinweisKasten("warnung", "Auf GitHub liegt ein älterer Stand als der, den dieses Gerät zuletzt gesehen hat. Prüfe, ob etwas fehlt, bevor du speicherst."));
+    }
+    const entwurf = await entwurfAnbieten();
+    if (entwurf) kaesten.push(entwurf);
+
+    speichernKnopf = null;
+    const sperrKnopf = knopf("Sperren", { art: "text", bei: () => sperren() });
+    const inhalt = seite("Nebenkosten", { aktionen: [sperrKnopf] },
+      h("div", { id: "banner", klasse: "banner-ort", "aria-live": "polite" }, kaesten),
+      vermieterFormular(),
+      h("section", { klasse: "abschnitt" },
+        h("h2", { klasse: "abschnitt__titel" }, "Als Nächstes"),
+        klein("Häuser, Kosten und Abrechnungen kommen in den nächsten Bauschritten dazu.")),
+      h("section", { klasse: "abschnitt" },
+        h("h2", { klasse: "abschnitt__titel" }, "Dieses Gerät"),
+        gruppe(h("div", { klasse: "zeile" },
+          knopf("Gerät entfernen", { art: "gefahr-text", bei: () => {
+            if (ablauf.geaendert() && !window.confirm("Es gibt ungespeicherte Änderungen. Sie gehen verloren.")) return;
+            if (!window.confirm("Alles, was die App auf diesem Gerät abgelegt hat, wird gelöscht. Die Daten auf GitHub bleiben erhalten. Zum erneuten Einrichten brauchst du Token und Passwort.")) return;
+            ablauf.geraetEntfernen();
+            zeigeEinrichten();
+          } }))),
+        klein("Entfernt Token und Repository-Namen von diesem Gerät, etwa bevor du es weitergibst.")));
+    const knopfSpeichern = knopf("Speichern", { art: "haupt", bei: () => speichern() });
+    knopfSpeichern.classList.add("speichern-knopf");
+    zeige(inhalt, knopfSpeichern);
+    speichernKnopf = knopfSpeichern;
+    speichernAnzeigen();
+  }
+
+  /* ---------- Start ---------- */
+
+  function speicherFinden() {
+    try {
+      const s = window.localStorage;
+      s.getItem("nk:geraet");
+      return s;
+    } catch {
+      return { getItem: () => null, setItem: () => { throw new Error("kein Speicher"); }, removeItem: () => {} };
+    }
+  }
+
+  function start() {
+    ablauf = Ablauf.erstellen({ speicher: speicherFinden(), holen: (adresse, optionen) => window.fetch(adresse, optionen) });
+
+    const aktiv = () => ablauf.aktivitaet();
+    for (const art of ["pointerdown", "keydown", "input"]) document.addEventListener(art, aktiv, { capture: true, passive: true });
+
+    const pruefen = async () => {
+      if (await ablauf.pruefeSperre()) zeigeSperre("Die App wurde nach einer Stunde ohne Bedienung gesperrt.");
+    };
+    window.setInterval(pruefen, 30000);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") pruefen(); });
+
+    window.addEventListener("beforeunload", (ereignis) => {
+      if (ablauf.geaendert()) {
+        ereignis.preventDefault();
+        ereignis.returnValue = "";
+      }
+    });
+
+    if (ablauf.status() === "einrichten") zeigeEinrichten(); else zeigeSperre();
+  }
+
+  return Object.freeze({ start });
+})();
+
+if (window.self === window.top) Oberflaeche.start();
 </script>
 </body>
 </html>
