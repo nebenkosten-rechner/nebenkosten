@@ -27,12 +27,14 @@ App gedacht ist, gehören nicht hinein.
 - Kein `innerHTML`, `eval`, `new Function`, keine Inline-Handler, kein
   `console.log`.
 - Nach jeder Änderung an Skript oder Stilen die CSP-Hashes in
-  `docs/index.html` aktualisieren. Der Test prüft das.
+  `docs/index.html` aktualisieren: `node scripts/csp-hashes.mjs`. Der Test
+  prüft das.
 - Klartext-Daten werden nie im Browser gespeichert.
 
 ## Arbeitsweise
 
 - Jede Änderung als Pull Request; gemergt wird vom Betreuer selbst.
 - Änderungen am Rechenkern oder am Tresor nur mit Tests.
-- Tests: `node --test`.
+- Tests: `node --test tests/*.test.mjs` (Node.js 22, keine Pakete). Vor jedem
+  Push ausführen.
 - Oberfläche, Texte und Dokumentation auf Deutsch.

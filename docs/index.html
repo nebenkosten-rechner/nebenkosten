@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-15PCUp+ITdDRW/sFE5LUe5H2YrdX5qKS/hHK07LLE98='; style-src 'sha256-B6y78VltyZ2IK6V8FS6fxBfWp/2I3gksAUjSE5dDIEI='; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nebenkosten">
+<title>Nebenkosten</title>
+<style>
+/* Unsichtbar, bis das Skript geprüft hat, dass die Seite nicht in einem
+   Frame läuft (SPEC 3.9). */
+html { display: none; }
+
+:root {
+  --grund: #f2f2f7;
+  --flaeche: #ffffff;
+  --tinte: #000000;
+  --tinte-2: rgba(60, 60, 67, 0.6);
+  --schrift: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --rand: 16px;
+  --radius: 12px;
+  --oben: env(safe-area-inset-top, 0px);
+  --unten: env(safe-area-inset-bottom, 0px);
+  --links: env(safe-area-inset-left, 0px);
+  --rechts: env(safe-area-inset-right, 0px);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --grund: #000000;
+    --flaeche: #1c1c1e;
+    --tinte: #ffffff;
+    --tinte-2: rgba(235, 235, 245, 0.6);
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--grund);
+  color: var(--tinte);
+  font-family: var(--schrift);
+  font-size: 17px;
+  line-height: 1.4;
+  -webkit-text-size-adjust: 100%;
+  overflow-wrap: anywhere;
+}
+
+.sperre {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding:
+    calc(var(--oben) + var(--rand))
+    calc(var(--rechts) + var(--rand))
+    calc(var(--unten) + var(--rand))
+    calc(var(--links) + var(--rand));
+}
+
+.sperre__inhalt {
+  width: 100%;
+  max-width: 24rem;
+  padding: 32px 24px;
+  background: var(--flaeche);
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+.sperre__symbol {
+  width: 44px;
+  height: 44px;
+  color: var(--tinte-2);
+}
+
+.sperre h1 {
+  margin: 12px 0 8px;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.sperre p {
+  margin: 0;
+  color: var(--tinte-2);
+  font-size: 15px;
+}
+
+@media (min-width: 48rem) {
+  body { font-size: 15px; }
+  .sperre h1 { font-size: 22px; }
+  .sperre p { font-size: 13px; }
+}
+</style>
+</head>
+<body>
+<main class="sperre" aria-labelledby="titel">
+  <div class="sperre__inhalt">
+    <svg class="sperre__symbol" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 5a3 3 0 1 1 6 0v3H9V7Zm3 6.5a1.5 1.5 0 0 1 .75 2.8V18a.75.75 0 0 1-1.5 0v-1.7A1.5 1.5 0 0 1 12 13.5Z"/>
+    </svg>
+    <h1 id="titel">Nebenkosten</h1>
+    <p>Die App ist im Aufbau. Noch lassen sich hier keine Daten eingeben oder speichern.</p>
+  </div>
+</main>
+<script>
+"use strict";
+
+/* Frame-Sperre (SPEC 3.9): GitHub Pages kann kein frame-ancestors setzen.
+   Läuft die Seite in einem Frame, bleibt sie unsichtbar. */
+if (window.self === window.top) {
+  document.documentElement.style.display = "block";
+}
+
+// ==== RECHENKERN ANFANG ====
+// Rechenlogik ohne Zugriff auf die Seite (SPEC Abschnitt 5). Folgt in Schritt 2.
+// ==== RECHENKERN ENDE ====
+
+// ==== TRESOR ANFANG ====
+// Verschlüsselung ohne Zugriff auf die Seite (SPEC Abschnitt 3.4). Folgt in Schritt 3.
+// ==== TRESOR ENDE ====
+</script>
+</body>
+</html>
