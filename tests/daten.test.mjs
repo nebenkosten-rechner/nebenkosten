@@ -223,3 +223,31 @@ describe("Mietverhältnisse", () => {
     assert.equal(e.abrechnungen[0].posten[0].betrag, 21900); // 36500 × 6000 × 365 / (10000 × 365)
   });
 });
+
+describe("Löschen nach SPEC 3.10", () => {
+  test("Personendaten eines beendeten Mietverhältnisses entfernen, auch in verschickten Abrechnungen", () => {
+    const { d, h, w } = mitWohnung();
+    const m = D.einzug(d, w, { name: "Anna Beispiel", beginn: "2020-01-01", monatlich: 1 });
+    wirft(() => D.personendatenEntfernen(d, m), "miete-laeuft");
+    D.auszug(d, m, "2025-03-31");
+    D.mieteAendern(d, m, { anschriftNachAuszug: ["Neuer Weg 5", "54321 Beispielstadt"] });
+    d.jahre.push({ haus: h, jahr: 2025, kosten: [], abrechnungen: [
+      { mietverhaeltnis: m, fassung: 1, blatt: { empfaenger: { name: "Anna Beispiel", anschrift: ["Neuer Weg 5"] }, summe: 123 } }] });
+    D.personendatenEntfernen(d, m);
+    const x = klar(D.miete(d, m));
+    assert.equal(x.name, "Ehemaliger Mieter");
+    assert.equal(x.anschriftNachAuszug, null);
+    assert.equal(x.personendatenEntfernt, true);
+    assert.deepEqual(klar(d.jahre[0].abrechnungen[0].blatt), { empfaenger: { name: "Ehemaliger Mieter", anschrift: [] }, summe: 123 });
+    assert.ok(!JSON.stringify(d).includes("Anna"));
+    assert.ok(!JSON.stringify(d).includes("Neuer Weg"));
+  });
+
+  test("Jahr mit verschickten Abrechnungen nur ausdrücklich löschen", () => {
+    const { d, h } = mitWohnung();
+    d.jahre.push({ haus: h, jahr: 2025, kosten: [], abrechnungen: [{ mietverhaeltnis: "x", fassung: 1 }] });
+    wirft(() => D.jahrLoeschen(d, h, 2025), "jahr-verschickt");
+    D.jahrLoeschen(d, h, 2025, { auchVerschickte: true });
+    assert.deepEqual(klar(d.jahre), []);
+  });
+});

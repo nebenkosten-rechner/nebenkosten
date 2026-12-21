@@ -15,8 +15,14 @@ function antwort(status, koerper = {}, kopf = {}) {
 
 /** Ein Daten-Repo mit höchstens einer Datei tresor.json. */
 export function github({ repo = REPO, token = TOKEN, privat = true } = {}) {
-  const zustand = { privat, tokens: new Set([token]), stoerung: null, datei: null, shaZaehler: 0 };
+  const zustand = { privat, tokens: new Set([token]), stoerung: null, datei: null, shaZaehler: 0, commits: new Map(), kopf: null };
   const anfragen = [];
+  // Jede Änderung an tresor.json ist ein Commit; der Baum ist hier einfach der Dateiinhalt.
+  function commit(parents, baum, message) {
+    const sha = `commit-${++zustand.shaZaehler}`;
+    zustand.commits.set(sha, { sha, parents, tree: baum, message });
+    zustand.kopf = sha;
+  }
 
   async function holen(adresse, optionen = {}) {
     anfragen.push({ adresse, optionen });
@@ -30,7 +36,29 @@ export function github({ repo = REPO, token = TOKEN, privat = true } = {}) {
     }
     const basis = `/repos/${repo}`;
     const methode = optionen.method ?? "GET";
-    if (url.pathname === basis && methode === "GET") return antwort(200, { full_name: repo, private: zustand.privat });
+    if (url.pathname === basis && methode === "GET") return antwort(200, { full_name: repo, private: zustand.privat, default_branch: "main" });
+    if (url.pathname === `${basis}/git/ref/heads/main` && methode === "GET") {
+      return zustand.kopf ? antwort(200, { object: { sha: zustand.kopf } }) : antwort(404);
+    }
+    const commitPfad = url.pathname.match(new RegExp(`^${basis}/git/commits/([^/]+)$`));
+    if (commitPfad && methode === "GET") {
+      const c = zustand.commits.get(decodeURIComponent(commitPfad[1]));
+      return c ? antwort(200, { sha: c.sha, tree: { sha: c.tree }, parents: c.parents.map((sha) => ({ sha })) }) : antwort(404);
+    }
+    if (url.pathname === `${basis}/git/commits` && methode === "POST") {
+      const k = JSON.parse(optionen.body);
+      commit(k.parents, k.tree, k.message);
+      const sha = zustand.kopf;
+      zustand.kopf = [...zustand.commits.values()].at(-2)?.sha ?? null; // Ref ändert sich erst mit PATCH
+      zustand.neuerCommit = sha;
+      return antwort(201, { sha });
+    }
+    if (url.pathname === `${basis}/git/refs/heads/main` && methode === "PATCH") {
+      const k = JSON.parse(optionen.body);
+      if (!zustand.commits.has(k.sha) || k.force !== true) return antwort(422);
+      zustand.kopf = k.sha;
+      return antwort(200, { object: { sha: k.sha } });
+    }
     if (url.pathname === `${basis}/contents/tresor.json`) {
       if (methode === "GET") {
         if (!zustand.datei) return antwort(404, { message: "Not Found" });
@@ -44,16 +72,29 @@ export function github({ repo = REPO, token = TOKEN, privat = true } = {}) {
         if (!zustand.datei && k.sha) return antwort(409, { message: "does not match" });
         const neu = !zustand.datei;
         zustand.datei = { inhalt: k.content, sha: `sha-${++zustand.shaZaehler}`, nachricht: k.message };
+        commit(zustand.kopf ? [zustand.kopf] : [], zustand.datei.sha, k.message);
         return antwort(neu ? 201 : 200, { content: { sha: zustand.datei.sha } });
       }
     }
     return antwort(404, { message: "Not Found" });
   }
 
+  /** Commits, die vom Zweig aus erreichbar sind, neuester zuerst. */
+  function historie() {
+    const liste = [];
+    for (let sha = zustand.kopf; sha;) {
+      const c = zustand.commits.get(sha);
+      liste.push(c);
+      sha = c.parents[0];
+    }
+    return liste;
+  }
+
   return {
     holen,
     anfragen,
     zustand,
+    historie,
     tresor: () => (zustand.datei ? JSON.parse(Buffer.from(zustand.datei.inhalt, "base64").toString("utf8")) : null),
     setzeTresor: (tresor) => {
       zustand.datei = { inhalt: Buffer.from(JSON.stringify(tresor)).toString("base64"), sha: `sha-${++zustand.shaZaehler}` };
