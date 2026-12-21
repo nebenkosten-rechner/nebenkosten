@@ -267,11 +267,22 @@ Im lokalen Speicher des Browsers, und sonst nirgends:
   oder Notfallblatt öffnen. Die App zeigt, wann zuletzt gesichert wurde, und
   schlägt nach jeder abgeschlossenen Abrechnung eine Sicherung vor.
 - **Sicherung öffnen:** Datei wählen, Passwort oder Notfallschlüssel eingeben.
-  Danach entweder nur ansehen oder nach Rückfrage als aktuellen Stand nach
-  GitHub schreiben.
-- **Wiederherstellung mit Notfallblatt:** Notfallschlüssel eingeben, den
-  Tresor von GitHub (Token nötig) oder aus einer Sicherung öffnen, ein neues
-  Passwort setzen. Das Notfallblatt bleibt gültig.
+  Die App zeigt eine Zusammenfassung (Stand, Häuser, Jahre, verschickte
+  Abrechnungen) und ändert nichts. „Diesen Stand übernehmen“ ersetzt nach
+  Rückfrage den aktuellen Inhalt; gespeichert wird er mit den aktuellen
+  Schlüsseln, die Revision läuft weiter.
+- **Aus Sicherung einrichten:** Ist das Daten-Repo leer, lässt sich beim
+  Einrichten statt eines neuen Tresors eine Sicherungsdatei hochladen. Danach
+  gilt das Passwort der Sicherung.
+- **Wiederherstellung mit Notfallblatt („Passwort vergessen?“):**
+  Notfallschlüssel und neues Passwort eingeben. Auf dem Sperrbildschirm
+  braucht es zusätzlich Daten-Repo und Token, weil das Gerät beides mit dem
+  vergessenen Passwort verschlüsselt hat; beim Einrichten eines weiteren
+  Geräts sind sie schon bekannt. Der Tresor auf GitHub bekommt das neue
+  Passwort, das Notfallblatt bleibt gültig, andere Geräte ziehen beim
+  nächsten Entsperren nach.
+- **Notfallblatt neu drucken:** Nur nach Eingabe des Notfallschlüssels, den
+  die App gegen den Tresor prüft. Angezeigt wird er nie wieder.
 - **Passwort ändern:** verlangt das bisherige Passwort. Der Datenschlüssel
   wird mit dem neuen Passwort und neuem Salz verpackt. Wichtig und in der App
   erklärt: Alte Stände in der Commit-Historie und alte Sicherungen lassen sich
@@ -339,14 +350,15 @@ Nicht gespeichert: Geburtsdaten, Telefon, E-Mail, Bankdaten, Kaltmiete,
 Kaution, Namen weiterer Haushaltsmitglieder.
 
 Aufbewahrung: Die Daten bleiben unbegrenzt erhalten (Abschnitt 10). Die App
-schlägt nichts zum Löschen vor. Von Hand lässt sich in den Einstellungen:
+schlägt nichts zum Löschen vor. Von Hand lässt sich in den Einstellungen
+unter „Daten löschen“ beziehungsweise beim Mietverhältnis:
 
 - **ein Abrechnungsjahr eines Hauses löschen**, mit allen Kosten,
   Ablesungen, Zahlungen und verschickten Abrechnungen dieses Jahres
 - **die Personendaten eines beendeten Mietverhältnisses entfernen**: Name und
   Anschrift nach dem Auszug werden im Mietverhältnis und in allen seinen
   verschickten Abrechnungen durch „Ehemaliger Mieter“ ersetzt, die Zahlen
-  bleiben
+  bleiben; das Mietverhältnis trägt danach `personendatenEntfernt: true`
 
 Nach jedem Löschen empfiehlt die App, die Historie zu bereinigen und alte
 Sicherungen zu löschen, weil die Daten sonst dort weiter stecken.
@@ -706,7 +718,8 @@ Breite):** Seitenleiste links, Werkzeugleiste oben.
    31.12.2026 bei den Mietern sein“. Ab 1. Oktober des Folgejahres ist die
    Frist hervorgehoben, wenn noch nicht alle Abrechnungen verschickt sind,
    nach Ablauf rot. Ohne Häuser oder Jahre erklärt sie die Schritte bis zur
-   ersten Abrechnung.
+   ersten Abrechnung. Wurden seit der letzten Sicherung Abrechnungen
+   verschickt, erinnert sie an eine Sicherung.
 2. **Häuser:** Haus, darin Wohnungen mit Fläche, darin Mietverhältnisse mit
    Name, Zeitraum, Personen und Vorauszahlung. Einzug und Auszug als eigene
    Aktionen.
@@ -818,6 +831,17 @@ außerhalb des Browsers prüfen.
 - Zählerwechsel, gezahlte Vorauszahlungen, Soll im Jahr
 - ein vollständig erfasstes Jahr rechnet ohne Fehler
 
+**Sicherung und Schlüssel:**
+
+- Sicherung herunterladen (verschlüsselt), mit Passwort und Notfallschlüssel
+  öffnen, Stand übernehmen, leeres Repo aus Sicherung einrichten
+- Passwort vergessen vom Sperrbildschirm und beim Einrichten
+- Passwort ändern: anderes Gerät zieht nach, alte Sicherung öffnet weiter
+  mit dem alten Passwort
+- neu verschlüsseln: altes Notfallblatt und altes Passwort öffnen nicht mehr
+- Historie bereinigen: ein Commit ohne Vorgänger, Inhalt und sha unverändert
+- Personendaten entfernen, Jahr mit verschickten Abrechnungen nur ausdrücklich
+
 **Abrechnung:**
 
 - das Blatt für das Beispiel aus 5.9 vollständig: Kopf, Nutzungszeitraum,
@@ -901,7 +925,8 @@ Festgelegt vom Betreuer, nachdem die rechtlichen Hinweise besprochen waren:
 
 ## 11. Bauschritte
 
-Jeder Schritt ist ein eigener Pull Request mit Tests.
+Jeder Schritt ist ein eigener Pull Request mit Tests. Alle acht Schritte sind
+umgesetzt.
 
 1. **Gerüst:** README mit Einrichtung, CLAUDE.md, leere App mit CSP,
    Frame-Sperre und Sperrbildschirm-Attrappe, Testrunner, CSP- und

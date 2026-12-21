@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sZYlXNsJom2bctCoaZUfzm89ErQfm1T7y+0NHsvFuaw='; style-src 'sha256-mhpehSkfntSQePUx8eAuJlefLpafhJ35x3my8dIT4co='; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PFpATyi+V5wBBUZ9i1p6vtv3UB0sI2bfQTSvWa8lRXU='; style-src 'sha256-BTMbAheQvvk1GK1OMVkz8z08rtwiH+EgLibDEiN2+Gg='; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -169,6 +169,7 @@ a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .feld:focus-within { box-shadow: inset 3px 0 0 #0a84ff; }
 .eingabe--text { resize: vertical; min-height: 4.5em; }
 .eingabe--gruppe { font-family: var(--mono); letter-spacing: 0.15em; text-transform: uppercase; }
+.eingabe--datei { padding: 8px 0; font-size: var(--text-klein); }
 
 .haken-zeile {
   display: flex;
@@ -1452,7 +1453,7 @@ const GitHub = (() => {
         const a = await anfrage("GET", basis);
         if (a.status !== 200) throw fehlerAus(a);
         const d = await json(a);
-        return { privat: d?.private === true };
+        return { privat: d?.private === true, zweig: typeof d?.default_branch === "string" ? d.default_branch : "main" };
       },
 
       /** { tresor, sha } oder null, wenn es noch keinen Tresor gibt. */
@@ -1488,6 +1489,30 @@ const GitHub = (() => {
         const d = await json(a);
         if (typeof d?.content?.sha !== "string") throw new GitHubFehler("unerwartet", a.status);
         return d.content.sha;
+      },
+
+      /**
+       * Ersetzt die Historie durch einen einzigen Commit mit dem aktuellen
+       * Stand (SPEC 3.8): neuer Commit ohne Vorgänger mit demselben Baum, dann
+       * den Zweig per Force-Update darauf setzen. Der Inhalt ändert sich nicht.
+       */
+      async historieBereinigen() {
+        const { zweig } = await this.pruefen();
+        const z = encodeURIComponent(zweig);
+        const ref = await anfrage("GET", `${basis}/git/ref/heads/${z}`);
+        if (ref.status !== 200) throw fehlerAus(ref);
+        const kopfSha = (await json(ref))?.object?.sha;
+        if (typeof kopfSha !== "string") throw new GitHubFehler("unerwartet", 200);
+        const kopf = await anfrage("GET", `${basis}/git/commits/${encodeURIComponent(kopfSha)}`);
+        if (kopf.status !== 200) throw fehlerAus(kopf);
+        const baum = (await json(kopf))?.tree?.sha;
+        if (typeof baum !== "string") throw new GitHubFehler("unerwartet", 200);
+        const neu = await anfrage("POST", `${basis}/git/commits`, { message: NACHRICHT, tree: baum, parents: [] });
+        if (neu.status !== 201) throw fehlerAus(neu);
+        const neuSha = (await json(neu))?.sha;
+        if (typeof neuSha !== "string") throw new GitHubFehler("unerwartet", 201);
+        const setzen = await anfrage("PATCH", `${basis}/git/refs/heads/${z}`, { sha: neuSha, force: true });
+        if (setzen.status !== 200) throw fehlerAus(setzen);
       },
     });
   }
@@ -1536,7 +1561,29 @@ const Ablauf = (() => {
     let sitzung = null;
     let einrichtung = null;
     let nachziehen = null;
+    let neuschluessel = null;
     let letzteAktivitaet = jetzt();
+
+    /** Zwei verschiedene Gruppen des Notfallschlüssels zur Kontrolle, aufsteigend. */
+    function zweiGruppen() {
+      const [a, b] = crypto.getRandomValues(new Uint8Array(2));
+      const erste = a % 7;
+      const zweite = (erste + 1 + (b % 6)) % 7;
+      return [Math.min(erste, zweite), Math.max(erste, zweite)];
+    }
+
+    function pruefeGruppen(notfall, gruppen, eingaben) {
+      const teile = notfall.split("-");
+      if (!gruppen.every((g, i) => gruppeNormal(eingaben?.[i]) === teile[g])) throw fehler("notfall-gruppen");
+    }
+
+    function tresorAusText(text) {
+      try {
+        return JSON.parse(text);
+      } catch {
+        throw fehler("datei-ungueltig");
+      }
+    }
 
     function lies(ort) {
       try {
@@ -1616,10 +1663,7 @@ const Ablauf = (() => {
       if (!einrichtung || einrichtung.gelesen) throw fehler("ablauf");
       const neu = await Tresor.anlegen(leererInhalt(), passwort);
       const geraet = await Tresor.geraetVerschluesseln(einrichtung.daten, passwort);
-      const [a, b] = crypto.getRandomValues(new Uint8Array(2));
-      const erste = a % 7;
-      const zweite = (erste + 1 + (b % 6)) % 7;
-      const gruppen = [Math.min(erste, zweite), Math.max(erste, zweite)];
+      const gruppen = zweiGruppen();
       einrichtung.neu = { ...neu, geraet, gruppen };
       return { notfall: neu.notfall, gruppen };
     }
@@ -1627,8 +1671,7 @@ const Ablauf = (() => {
     async function notfallBestaetigen(eingaben) {
       const neu = einrichtung?.neu;
       if (!neu) throw fehler("ablauf");
-      const teile = neu.notfall.split("-");
-      if (!neu.gruppen.every((g, i) => gruppeNormal(eingaben?.[i]) === teile[g])) throw fehler("notfall-gruppen");
+      pruefeGruppen(neu.notfall, neu.gruppen, eingaben);
       // Erst das Gerät, dann GitHub: scheitert eines, bleibt nichts Halbes zurück.
       schreib(ORT.geraet, JSON.stringify(neu.geraet));
       let sha;
@@ -1790,6 +1833,7 @@ const Ablauf = (() => {
       sitzung = null;
       nachziehen = null;
       einrichtung = null;
+      neuschluessel = null;
       if (s?.geaendert) {
         const eintrag = await Tresor.entwurfVerschluesseln(s.schluessel, { basis: s.inhalt.revision ?? 0, inhalt: s.inhalt });
         schreib(ORT.entwurf, JSON.stringify(eintrag));
@@ -1837,11 +1881,139 @@ const Ablauf = (() => {
       entferne(ORT.entwurf);
     }
 
+    /* ---------- Sicherung (SPEC 3.8) ---------- */
+
+    const heute = () => new Date(jetzt()).toISOString().slice(0, 10);
+
+    /** Der zuletzt gespeicherte Tresor als Datei. Ungespeicherte Änderungen sind nicht dabei. */
+    function sicherung() {
+      const s = offen();
+      schreib(ORT.sicherung, heute());
+      return { dateiname: `nebenkosten-sicherung-${heute()}.json`, text: JSON.stringify(s.tresor), ungespeichert: s.geaendert };
+    }
+
+    function letzteSicherung() {
+      return lies(ORT.sicherung);
+    }
+
+    /** Öffnet eine Sicherung mit Passwort oder Notfallschlüssel, ohne etwas zu ändern. */
+    async function sicherungLesen(text, { passwort = null, notfall = null }) {
+      const tresor = tresorAusText(text);
+      const o = notfall ? await Tresor.oeffnenMitNotfall(tresor, notfall) : await Tresor.oeffnenMitPasswort(tresor, passwort);
+      return kopie(o.inhalt);
+    }
+
+    /** Übernimmt den Inhalt einer Sicherung; gespeichert wird mit den aktuellen Schlüsseln. */
+    function sicherungUebernehmen(inhalt) {
+      const s = offen();
+      s.inhalt = { ...kopie(inhalt), revision: s.inhalt.revision ?? 0 };
+      s.geaendert = true;
+      letzteAktivitaet = jetzt();
+    }
+
+    /** Beim Einrichten ohne Tresor im Repo: eine Sicherung hochladen statt neu anzulegen. */
+    async function ausSicherungEinrichten(text, passwort) {
+      if (!einrichtung || einrichtung.gelesen) throw fehler("ablauf");
+      const tresor = tresorAusText(text);
+      const offenErgebnis = await Tresor.oeffnenMitPasswort(tresor, passwort);
+      schreib(ORT.geraet, JSON.stringify(await Tresor.geraetVerschluesseln(einrichtung.daten, passwort)));
+      let sha;
+      try {
+        sha = await einrichtung.verbindung.schreiben(tresor, null);
+      } catch (e) {
+        entferne(ORT.geraet);
+        throw e;
+      }
+      entferne(ORT.entwurf);
+      entferne(ORT.revision);
+      const ergebnis = oeffnen(einrichtung.verbindung, { tresor, sha }, offenErgebnis);
+      einrichtung = null;
+      return ergebnis;
+    }
+
+    /* ---------- Passwort und Schlüssel (SPEC 3.8) ---------- */
+
+    /**
+     * Passwort vergessen: mit dem Notfallschlüssel öffnen, ein neues Passwort
+     * setzen und das Gerät damit neu hinterlegen. Ohne laufendes Einrichten
+     * braucht es Repo und Token, weil der Gerätedatensatz am alten Passwort hängt.
+     */
+    async function wiederherstellen({ repo, token, notfall, neuesPasswort }) {
+      if (Tresor.pruefePasswort(neuesPasswort)) throw fehler("passwort-zu-kurz");
+      let verbindung;
+      let geraetDaten;
+      if (einrichtung?.gelesen) {
+        ({ verbindung } = einrichtung);
+        geraetDaten = einrichtung.daten;
+      } else {
+        verbindung = GitHub.verbindung(holen, repo, token);
+        await pruefeVerbindung(verbindung);
+        geraetDaten = { repo: verbindung.repo, token: GitHub.tokenLesen(token) };
+      }
+      const gelesen = await verbindung.lesen();
+      if (!gelesen) throw fehler("tresor-fehlt");
+      const w = await Tresor.wiederherstellen(gelesen.tresor, notfall, neuesPasswort);
+      const sha = await verbindung.schreiben(w.tresor, gelesen.sha);
+      schreib(ORT.geraet, JSON.stringify(await Tresor.geraetVerschluesseln(geraetDaten, neuesPasswort)));
+      einrichtung = null;
+      nachziehen = null;
+      return oeffnen(verbindung, { tresor: w.tresor, sha }, { sitzung: w.sitzung, inhalt: w.inhalt });
+    }
+
+    /** Neues Passwort; der Datenschlüssel bleibt, alte Stände öffnen weiter mit dem alten. */
+    async function passwortAendern(altesPasswort, neuesPasswort) {
+      const s = offen();
+      const geraetDaten = await geraetLesen(altesPasswort);
+      const tresor = await Tresor.passwortAendern(s.tresor, altesPasswort, neuesPasswort);
+      s.sha = await s.verbindung.schreiben(tresor, s.sha);
+      s.tresor = tresor;
+      schreib(ORT.geraet, JSON.stringify(await Tresor.geraetVerschluesseln(geraetDaten, neuesPasswort)));
+      letzteAktivitaet = jetzt();
+    }
+
+    /** Tresor neu verschlüsseln, Schritt 1: neuer Datenschlüssel und Notfallschlüssel, noch nichts geschrieben. */
+    async function neuVerschluesselnVorbereiten(altesPasswort, neuesPasswort) {
+      const s = offen();
+      const geraetDaten = await geraetLesen(altesPasswort);
+      await Tresor.oeffnenMitPasswort(s.tresor, altesPasswort);
+      const inhalt = { ...kopie(s.inhalt), revision: (s.inhalt.revision ?? 0) + 1 };
+      const neu = await Tresor.anlegen(inhalt, neuesPasswort);
+      const gruppen = zweiGruppen();
+      neuschluessel = { ...neu, inhalt, gruppen, geraet: await Tresor.geraetVerschluesseln(geraetDaten, neuesPasswort) };
+      return { notfall: neu.notfall, gruppen };
+    }
+
+    /** Schritt 2: nach Kontrolle des neuen Notfallblatts schreiben. */
+    async function neuVerschluesselnBestaetigen(eingaben) {
+      const s = offen();
+      const n = neuschluessel;
+      if (!n) throw fehler("ablauf");
+      pruefeGruppen(n.notfall, n.gruppen, eingaben);
+      const sha = await s.verbindung.schreiben(n.tresor, s.sha);
+      Object.assign(s, { schluessel: n.sitzung, tresor: n.tresor, sha, inhalt: n.inhalt, geaendert: false });
+      schreib(ORT.geraet, JSON.stringify(n.geraet));
+      entferne(ORT.entwurf);
+      merke(n.inhalt.revision);
+      neuschluessel = null;
+      letzteAktivitaet = jetzt();
+    }
+
+    /** Prüft einen Notfallschlüssel gegen den Tresor, etwa bevor das Blatt neu gedruckt wird. */
+    async function notfallPruefen(notfall) {
+      await Tresor.oeffnenMitNotfall(offen().tresor, notfall);
+    }
+
+    async function historieBereinigen() {
+      await offen().verbindung.historieBereinigen();
+      letzteAktivitaet = jetzt();
+    }
+
     /** Entfernt alles, was die App auf diesem Gerät abgelegt hat. */
     function geraetEntfernen() {
       sitzung = null;
       einrichtung = null;
       nachziehen = null;
+      neuschluessel = null;
       for (const ort of Object.values(ORT)) entferne(ort);
     }
 
@@ -1850,6 +2022,9 @@ const Ablauf = (() => {
       entsperren, mitNeuemPasswort, tokenErneuern,
       daten, aendern, geaendert, speichern, neuLaden,
       sperren, aktivitaet, pruefeSperre, entwurf, entwurfUebernehmen, entwurfVerwerfen, geraetEntfernen,
+      sicherung, letzteSicherung, sicherungLesen, sicherungUebernehmen, ausSicherungEinrichten,
+      wiederherstellen, passwortAendern, neuVerschluesselnVorbereiten, neuVerschluesselnBestaetigen,
+      notfallPruefen, historieBereinigen,
     });
   }
 
@@ -2097,6 +2272,25 @@ const Daten = (() => {
     }
   }
 
+  const EHEMALIG = "Ehemaliger Mieter";
+
+  /**
+   * Entfernt Name und neue Anschrift eines beendeten Mietverhältnisses, auch
+   * in seinen verschickten Abrechnungen (SPEC 3.10). Die Zahlen bleiben.
+   */
+  function personendatenEntfernen(inhalt, mietId) {
+    const m = miete(inhalt, mietId);
+    if (m.ende === null) throw fehler("miete-laeuft");
+    m.name = EHEMALIG;
+    m.anschriftNachAuszug = null;
+    m.personendatenEntfernt = true;
+    for (const j of inhalt.jahre ?? []) {
+      for (const a of j.abrechnungen ?? []) {
+        if (a.mietverhaeltnis === mietId && a.blatt) a.blatt.empfaenger = { name: EHEMALIG, anschrift: [] };
+      }
+    }
+  }
+
   /** Setzt eine Stufe in einer Änderungsliste (Personen oder Vorauszahlung). */
   function stufeSetzen(inhalt, mietId, feldListe, feldWert, ab, wert) {
     const m = miete(inhalt, mietId);
@@ -2189,9 +2383,10 @@ const Daten = (() => {
     inhalt.jahre = [...(inhalt.jahre ?? []), { haus: hausId, jahr: j, kosten, ablesungen: [], gezahlt: [], abrechnungen: [] }];
   }
 
-  function jahrLoeschen(inhalt, hausId, j) {
+  /** Löscht ein Jahr. Mit verschickten Abrechnungen nur mit `auchVerschickte` (Löschen nach SPEC 3.10). */
+  function jahrLoeschen(inhalt, hausId, j, { auchVerschickte = false } = {}) {
     const e = jahr(inhalt, hausId, j);
-    if ((e.abrechnungen ?? []).length > 0) throw fehler("jahr-verschickt");
+    if (!auchVerschickte && (e.abrechnungen ?? []).length > 0) throw fehler("jahr-verschickt");
     inhalt.jahre = inhalt.jahre.filter((x) => x !== e);
   }
 
@@ -2360,7 +2555,7 @@ const Daten = (() => {
     haus, wohnungMitHaus, miete, mietenVon, mieteAm, stufeAm,
     hausAnlegen, hausAendern, hausLoeschen,
     wohnungAnlegen, wohnungAendern, wohnungLoeschen,
-    einzug, auszug, auszugZuruecknehmen, mieteAendern, mieteLoeschen,
+    einzug, auszug, auszugZuruecknehmen, mieteAendern, mieteLoeschen, personendatenEntfernen,
     personenSetzen, personenEntfernen, vorauszahlungSetzen, vorauszahlungEntfernen,
     jahr, jahreVon, jahrAnlegen, jahrLoeschen, kostenAnlegen, kostenAendern, kostenLoeschen,
     zaehlerImJahr, ablesungAn, ablesungSetzen, zaehlerwechsel, zaehlerwechselEntfernen, grenzenFuer,
@@ -2640,6 +2835,11 @@ const Oberflaeche = (() => {
     "ablesung-vorhanden": "Für diesen Tag gibt es schon einen Zählerstand.",
     "kosten-fehlt": "Die Kostenposition gibt es nicht mehr.",
     "unvollstaendig": "Die Abrechnung ist noch nicht vollständig.",
+    "notfall-tippfehler": "Der Notfallschlüssel enthält einen Tippfehler. Prüfe jede Gruppe.",
+    "notfall-falsch": "Dieser Notfallschlüssel passt nicht zu diesem Tresor.",
+    "datei-fehlt": "Bitte eine Sicherungsdatei wählen.",
+    "datei-ungueltig": "Die Datei ist keine Sicherung dieser App.",
+    "miete-laeuft": "Das Mietverhältnis läuft noch. Personendaten lassen sich erst nach dem Auszug entfernen.",
     "keine-abrechnung": "Für dieses Mietverhältnis gibt es in diesem Jahr keine Abrechnung.",
     "miete-hat-abrechnungen": "Für dieses Mietverhältnis wurden schon Abrechnungen verschickt. Es lässt sich deshalb nicht löschen.",
   });
@@ -2800,6 +3000,7 @@ const Oberflaeche = (() => {
         "Ohne Passwort und ohne Notfallblatt sind die Daten verloren. Niemand kann sie wiederherstellen. Bewahre das Passwort sicher auf, etwa in einem Passwortmanager oder auf Papier an einem sicheren Ort."),
       h("label", { klasse: "haken-zeile", for: "verstanden" }, verstanden, h("span", {}, "Ich habe das verstanden.")),
       knopf("Tresor anlegen", { typ: "submit" }),
+      knopf("Stattdessen eine Sicherung hochladen", { art: "text", bei: zeigeSicherungEinrichten }),
       knopf("Abbrechen", { art: "text", bei: () => { ablauf.einrichtenAbbrechen(); zeigeEinrichten(); } }))));
   }
 
@@ -2820,7 +3021,12 @@ const Oberflaeche = (() => {
     window.print();
   }
 
-  function zeigeNotfall(notfall, gruppen) {
+  function zeigeNotfall(notfall, gruppen, {
+    bestaetigen = (eingaben) => ablauf.notfallBestaetigen(eingaben),
+    danach = (ergebnis) => zeigeArbeit(ergebnis, "Der Tresor ist angelegt und gespeichert."),
+    knopfText = "Bestätigen und Tresor speichern",
+    abbrechen = null,
+  } = {}) {
     const [erste, zweite] = gruppen.map((g) => g + 1);
     const a = eingabe({ name: "gruppe-a", autocomplete: "off", autocapitalize: "characters", maxlength: "4", klasse: "eingabe eingabe--gruppe" });
     const b = eingabe({ name: "gruppe-b", autocomplete: "off", autocapitalize: "characters", maxlength: "4", klasse: "eingabe eingabe--gruppe" });
@@ -2830,15 +3036,67 @@ const Oberflaeche = (() => {
       hinweisKasten("warnung", "Drucke das Blatt auf Papier aus und bewahre es getrennt vom Passwort sicher auf. Nicht fotografieren und nicht als PDF speichern."),
       knopf("Notfallblatt drucken", { art: "zweit", bei: () => notfallblattDrucken(notfall) }),
       formular(async () => {
-        const ergebnis = await ablauf.notfallBestaetigen([a.value, b.value]);
-        document.getElementById("druck").replaceChildren();
-        zeigeArbeit(ergebnis, "Der Tresor ist angelegt und gespeichert.");
+        const ergebnis = await bestaetigen([a.value, b.value]);
+        danach(ergebnis);
       },
       absatz(`Gib zur Kontrolle die ${erste}. und die ${zweite}. Gruppe vom Ausdruck ein.`),
       gruppe(
         feld(`${erste}. Gruppe`, a),
         feld(`${zweite}. Gruppe`, b)),
-      knopf("Bestätigen und Tresor speichern", { typ: "submit" }))));
+      knopf(knopfText, { typ: "submit" }),
+      abbrechen ? knopf("Abbrechen", { art: "text", bei: abbrechen }) : null)));
+  }
+
+  /** Datei aus einem Auswahlfeld als Text. */
+  async function dateiText(auswahl) {
+    const datei = auswahl.files?.[0];
+    if (!datei) throw new Ablauf.AblaufFehler("datei-fehlt");
+    if (datei.size > 2000000) throw new Ablauf.AblaufFehler("datei-ungueltig");
+    return datei.text();
+  }
+
+  const dateiAuswahl = (name) => h("input", { type: "file", name, accept: ".json,application/json", klasse: "eingabe eingabe--datei" });
+
+  function zeigeSicherungEinrichten() {
+    const datei = dateiAuswahl("sicherung-datei");
+    const passwort = eingabe({ type: "password", name: "sicherung-passwort", autocomplete: "current-password" });
+    zeige(seite("Aus Sicherung einrichten", { klein: true },
+      absatz("Statt eines neuen Tresors wird eine Sicherungsdatei in das leere Daten-Repository geschrieben. Danach gilt das Passwort der Sicherung."),
+      formular(async () => {
+        const ergebnis = await ablauf.ausSicherungEinrichten(await dateiText(datei), passwort.value);
+        passwort.value = "";
+        zeigeArbeit(ergebnis, "Die Sicherung ist im Daten-Repository angelegt.");
+      },
+      gruppe(feld("Sicherungsdatei", datei), feld("Passwort der Sicherung", passwort)),
+      knopf("Sicherung hochladen", { typ: "submit" }),
+      knopf("Abbrechen", { art: "text", bei: () => zeigeNeuerTresor() }))));
+  }
+
+  /** Passwort vergessen. Mit `mitZugang` werden Repo und Token neu abgefragt (vom Sperrbildschirm). */
+  function zeigeWiederherstellung(mitZugang) {
+    const repo = mitZugang ? eingabe({ name: "repo", autocomplete: "off", placeholder: "organisation/daten" }) : null;
+    const token = mitZugang ? eingabe({ type: "password", name: "token", autocomplete: "off", placeholder: "github_pat_…" }) : null;
+    const notfall = eingabe({ name: "notfall", autocomplete: "off", autocapitalize: "characters", klasse: "eingabe eingabe--gruppe", "data-fokus": true, placeholder: "sieben Vierergruppen" });
+    const neu = eingabe({ type: "password", name: "neues-passwort", autocomplete: "new-password" });
+    const wiederholung = eingabe({ type: "password", name: "wiederholung", autocomplete: "new-password" });
+    zeige(seite("Passwort vergessen", { klein: true },
+      absatz("Mit dem Notfallblatt lässt sich ein neues Passwort festlegen. Das Notfallblatt bleibt danach gültig."),
+      mitZugang ? klein("Dieses Gerät hat Token und Repository-Namen mit dem alten Passwort verschlüsselt. Deshalb braucht es beides noch einmal.") : null,
+      formular(async ({ melde }) => {
+        if (Tresor.pruefePasswort(neu.value)) { melde(TEXTE["passwort-zu-kurz"]); return; }
+        if (neu.value !== wiederholung.value) { melde("Die beiden Passwörter sind nicht gleich."); return; }
+        const ergebnis = await ablauf.wiederherstellen({ repo: repo?.value, token: token?.value, notfall: notfall.value, neuesPasswort: neu.value });
+        neu.value = "";
+        wiederholung.value = "";
+        zeigeArbeit(ergebnis, "Das neue Passwort gilt. Andere Geräte fragen beim nächsten Entsperren danach.");
+      },
+      mitZugang ? gruppe(feld("Daten-Repository", repo), feld("Token", token)) : null,
+      gruppe(
+        feld("Notfallschlüssel", notfall, "Groß- und Kleinschreibung und Bindestriche sind egal."),
+        feld("Neues Passwort", neu, "Mindestens 12 Zeichen."),
+        feld("Neues Passwort wiederholen", wiederholung)),
+      knopf("Neues Passwort festlegen", { typ: "submit" }),
+      knopf("Abbrechen", { art: "text", bei: () => (mitZugang ? zeigeSperre() : zeigeWeiteresGeraet()) }))));
   }
 
   function zeigeWeiteresGeraet() {
@@ -2852,6 +3110,7 @@ const Oberflaeche = (() => {
       },
       gruppe(feld("Passwort", passwort)),
       knopf("Gerät hinzufügen", { typ: "submit" }),
+      knopf("Passwort vergessen?", { art: "text", bei: () => zeigeWiederherstellung(false) }),
       knopf("Abbrechen", { art: "text", bei: () => { ablauf.einrichtenAbbrechen(); zeigeEinrichten(); } }))));
   }
 
@@ -2915,6 +3174,7 @@ const Oberflaeche = (() => {
         h("h1", {}, "Nebenkosten"),
         info ? h("p", { klasse: "klein" }, info) : null,
         form,
+        knopf("Passwort vergessen?", { art: "text", bei: () => zeigeWiederherstellung(true) }),
         knopf("Gerät neu einrichten", { art: "text", bei: neuEinrichten }))));
   }
 
@@ -3030,7 +3290,7 @@ const Oberflaeche = (() => {
   }
 
   function ansichtFuer(o, hinweise) {
-    if (o.bereich === "einstellungen") return ansichtEinstellungen(hinweise);
+    if (o.bereich === "einstellungen") return o.seite ? ansichtEinstellungenSeite(o.seite, hinweise) : ansichtEinstellungen(hinweise);
     if (o.bereich === "uebersicht") return ansichtUebersicht(hinweise);
     if (o.bereich === "abrechnung") {
       if (o.miete) return ansichtBlatt(o.haus, o.jahr, o.miete, hinweise);
@@ -3391,6 +3651,11 @@ const Oberflaeche = (() => {
         setzen: (inhalt, ab, c) => Daten.vorauszahlungSetzen(inhalt, mietId, ab, c),
         entfernen: (inhalt, ab) => Daten.vorauszahlungEntfernen(inhalt, mietId, ab),
       }),
+      m.ende && !m.personendatenEntfernt ? abschnitt("Datenschutz", loeschKnopf("Personendaten entfernen",
+        "Name und neue Anschrift dieses ehemaligen Mieters entfernen, auch in verschickten Abrechnungen? Die Zahlen bleiben. Das lässt sich nicht rückgängig machen.", () => {
+          ablauf.aendern((inhalt) => Daten.personendatenEntfernen(inhalt, mietId));
+          zeigeOrt({ info: "Personendaten entfernt, aber noch nicht gespeichert. Danach die Historie bereinigen und alte Sicherungen löschen." });
+        }), klein("Wenn die Unterlagen nicht mehr gebraucht werden. Die Abrechnungen bleiben, nur ohne Namen.")) : null,
       abschnitt(null, loeschKnopf("Mietverhältnis löschen",
         "Dieses Mietverhältnis löschen? Auch die eingetragenen Zahlungen dazu werden gelöscht.", () => {
           ablauf.aendern((inhalt) => Daten.mieteLoeschen(inhalt, mietId));
@@ -3796,6 +4061,9 @@ const Oberflaeche = (() => {
           h("li", {}, "Unter „Abrechnung“ jede Abrechnung prüfen, drucken und als verschickt markieren.")));
     }
     const jahr = ort.jahr && jahre.includes(ort.jahr) ? ort.jahr : jahre[0];
+    const letzteVerschickt = (d.jahre ?? []).flatMap((j) => (j.abrechnungen ?? []).map((a) => a.verschickt)).sort().at(-1) ?? null;
+    const letzteSicherung = ablauf.letzteSicherung();
+    const sicherungFaellig = letzteVerschickt !== null && (!letzteSicherung || letzteSicherung < letzteVerschickt);
     const wahl = h("select", { klasse: "eingabe", name: "uebersicht-jahr", "aria-label": "Jahr" }, jahre.map((j) => h("option", { value: String(j) }, String(j))));
     wahl.value = String(jahr);
     wahl.addEventListener("change", () => geheZu({ bereich: "uebersicht", jahr: Number(wahl.value) }));
@@ -3803,6 +4071,8 @@ const Oberflaeche = (() => {
     const punkt = (ok, text) => h("li", { klasse: ok ? "erledigt" : "offen" }, h("span", { "aria-hidden": "true" }, ok ? "✓" : "○"), " ", text, h("span", { klasse: "unsichtbar" }, ok ? " (erledigt)" : " (offen)"));
     return bereichsSeite("Übersicht", {},
       bannerOrt(hinweise),
+      sicherungFaellig ? hinweisKasten("warnung", "Seit der letzten Sicherung wurden Abrechnungen verschickt.",
+        knopf("Sicherung herunterladen", { art: "zweit", bei: sicherungHerunterladen })) : null,
       gruppe(feld("Abrechnungsjahr", wahl)),
       haeuser.map((hs) => {
         const s = Abrechnung.stand(d, hs.id, jahr, { heute });
@@ -4003,10 +4273,36 @@ const Oberflaeche = (() => {
       klein("Diese Angaben stehen als Absender auf den Abrechnungen."));
   }
 
+  function sicherungHerunterladen() {
+    if (ablauf.geaendert() && !window.confirm("Es gibt ungespeicherte Änderungen. Sie sind nicht in der Sicherung. Trotzdem den zuletzt gespeicherten Stand sichern?")) return;
+    const s = ablauf.sicherung();
+    const adresse = URL.createObjectURL(new Blob([s.text], { type: "application/json" }));
+    const link = h("a", { href: adresse, download: s.dateiname });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(adresse), 60000);
+    zeigeOrt({ info: `Die Sicherung „${s.dateiname}“ ist heruntergeladen. Sie ist verschlüsselt und lässt sich mit Passwort oder Notfallblatt öffnen.` });
+  }
+
+  function datumOderNie(iso) {
+    return iso ? Daten.datumText(iso) : "noch nie";
+  }
+
   function ansichtEinstellungen(hinweise) {
+    const zu = (seiteName) => () => geheZu({ bereich: "einstellungen", seite: seiteName });
     return bereichsSeite("Einstellungen", {},
       bannerOrt(hinweise),
       vermieterFormular(),
+      abschnitt("Sicherung",
+        gruppe(listenZeile({ titel: "Sicherung", unter: `Letzte Sicherung: ${datumOderNie(ablauf.letzteSicherung())}`, bei: zu("sicherung") })),
+        klein("Eine verschlüsselte Kopie als Datei, etwa für einen USB-Stick. Nach jeder abgeschlossenen Abrechnung empfohlen.")),
+      abschnitt("Sicherheit", gruppe(
+        listenZeile({ titel: "Passwort ändern", bei: zu("passwort") }),
+        listenZeile({ titel: "Notfallblatt neu drucken", bei: zu("notfall") }),
+        listenZeile({ titel: "Tresor neu verschlüsseln", unter: "Nur bei Verdacht, dass Passwort oder Notfallblatt in falsche Hände geraten sind", bei: zu("neu") }),
+        listenZeile({ titel: "Historie bereinigen", bei: zu("historie") }))),
+      abschnitt("Daten", gruppe(listenZeile({ titel: "Daten löschen", bei: zu("loeschen") }))),
       abschnitt("Dieses Gerät",
         gruppe(h("div", { klasse: "zeile" },
           knopf("Gerät entfernen", { art: "gefahr-text", bei: () => {
@@ -4016,6 +4312,150 @@ const Oberflaeche = (() => {
             zeigeEinrichten();
           } }))),
         klein("Entfernt Token und Repository-Namen von diesem Gerät, etwa bevor du es weitergibst.")));
+  }
+
+  function ansichtEinstellungenSeite(seiteName, hinweise) {
+    const zurueck = { text: "Einstellungen", bei: () => geheZu({ bereich: "einstellungen" }) };
+    const pw = (name, auto = "current-password") => eingabe({ type: "password", name, autocomplete: auto });
+
+    if (seiteName === "sicherung") {
+      const datei = dateiAuswahl("sicherung-datei");
+      const passwort = pw("sicherung-passwort");
+      const notfall = eingabe({ name: "sicherung-notfall", autocomplete: "off", autocapitalize: "characters", klasse: "eingabe eingabe--gruppe" });
+      const ergebnisOrt = h("div", {});
+      return bereichsSeite("Sicherung", { zurueck },
+        bannerOrt(hinweise),
+        abschnitt("Herunterladen",
+          klein(`Letzte Sicherung: ${datumOderNie(ablauf.letzteSicherung())}. Gesichert wird der zuletzt gespeicherte Stand, verschlüsselt wie auf GitHub.`),
+          knopf("Sicherung herunterladen", { art: "zweit", bei: sicherungHerunterladen })),
+        abschnitt("Öffnen",
+          formular(async ({ melde }) => {
+            if (!passwort.value && !notfall.value) { melde("Bitte das Passwort der Sicherung oder den Notfallschlüssel eingeben."); return; }
+            const inhalt = await ablauf.sicherungLesen(await dateiText(datei), { passwort: passwort.value || null, notfall: notfall.value || null });
+            passwort.value = "";
+            notfall.value = "";
+            const verschickt = (inhalt.jahre ?? []).reduce((s, j) => s + (j.abrechnungen ?? []).length, 0);
+            const jahre = [...new Set((inhalt.jahre ?? []).map((j) => j.jahr))].sort();
+            ergebnisOrt.replaceChildren(
+              gruppe(
+                h("div", { klasse: "zeile zeile--waagrecht" }, h("span", {}, "Stand"), h("span", { klasse: "zeile__wert" }, String(inhalt.revision ?? 0))),
+                h("div", { klasse: "zeile zeile--waagrecht" }, h("span", {}, "Häuser"), h("span", { klasse: "zeile__wert" }, String((inhalt.haeuser ?? []).length))),
+                h("div", { klasse: "zeile zeile--waagrecht" }, h("span", {}, "Abrechnungsjahre"), h("span", { klasse: "zeile__wert" }, jahre.join(", ") || "keine")),
+                h("div", { klasse: "zeile zeile--waagrecht" }, h("span", {}, "Verschickte Abrechnungen"), h("span", { klasse: "zeile__wert" }, String(verschickt)))),
+              knopf("Diesen Stand übernehmen", { art: "gefahr", bei: () => {
+                if (!window.confirm("Den aktuellen Stand durch den Stand aus der Sicherung ersetzen? Danach speichern; Änderungen seit der Sicherung gehen dann verloren.")) return;
+                ablauf.sicherungUebernehmen(inhalt);
+                geheZu({ bereich: "uebersicht" });
+                zeigeOrt({ info: "Der Stand aus der Sicherung ist übernommen, aber noch nicht gespeichert." });
+              } }));
+          },
+          gruppe(
+            feld("Sicherungsdatei", datei),
+            feld("Passwort der Sicherung", passwort),
+            feld("oder Notfallschlüssel", notfall)),
+          knopf("Sicherung öffnen", { art: "zweit", typ: "submit" })),
+          ergebnisOrt,
+          klein("Öffnen ändert nichts. Erst „Diesen Stand übernehmen“ ersetzt den aktuellen Stand, gespeichert mit dem aktuellen Passwort.")));
+    }
+
+    if (seiteName === "passwort") {
+      const alt = pw("altes-passwort");
+      const neu = pw("neues-passwort", "new-password");
+      const wiederholung = pw("wiederholung", "new-password");
+      return bereichsSeite("Passwort ändern", { zurueck },
+        bannerOrt(hinweise),
+        formular(async ({ melde }) => {
+          if (Tresor.pruefePasswort(neu.value)) { melde(TEXTE["passwort-zu-kurz"]); return; }
+          if (neu.value !== wiederholung.value) { melde("Die beiden neuen Passwörter sind nicht gleich."); return; }
+          await ablauf.passwortAendern(alt.value, neu.value);
+          for (const f of [alt, neu, wiederholung]) f.value = "";
+          geheZu({ bereich: "einstellungen" });
+          zeigeOrt({ info: "Das neue Passwort gilt. Andere Geräte fragen beim nächsten Entsperren danach." });
+        },
+        gruppe(feld("Bisheriges Passwort", alt), feld("Neues Passwort", neu, "Mindestens 12 Zeichen."), feld("Neues Passwort wiederholen", wiederholung)),
+        knopf("Passwort ändern", { typ: "submit" })),
+        klein("Alte Stände in der Historie und alte Sicherungen lassen sich weiter mit dem alten Passwort öffnen. Wenn das alte Passwort in falsche Hände geraten sein könnte: Tresor neu verschlüsseln."));
+    }
+
+    if (seiteName === "notfall") {
+      const notfall = eingabe({ name: "notfall", autocomplete: "off", autocapitalize: "characters", klasse: "eingabe eingabe--gruppe" });
+      return bereichsSeite("Notfallblatt neu drucken", { zurueck },
+        bannerOrt(hinweise),
+        absatz("Etwa wenn das Blatt beschädigt ist. Zum Schutz zeigt die App den Schlüssel nicht noch einmal an; tippe ihn vom alten Blatt ab."),
+        formular(async () => {
+          await ablauf.notfallPruefen(notfall.value);
+          const text = notfall.value;
+          notfall.value = "";
+          notfallblattDrucken(text.toUpperCase().replace(/[\s-]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1").match(/.{1,4}/g).join("-"));
+        },
+        gruppe(feld("Notfallschlüssel", notfall)),
+        knopf("Prüfen und drucken", { typ: "submit" })));
+    }
+
+    if (seiteName === "neu") {
+      const alt = pw("altes-passwort");
+      const neu = pw("neues-passwort", "new-password");
+      const wiederholung = pw("wiederholung", "new-password");
+      return bereichsSeite("Tresor neu verschlüsseln", { zurueck },
+        bannerOrt(hinweise),
+        absatz("Erzeugt einen neuen Schlüssel für alle Daten, ein neues Passwort und ein neues Notfallblatt. Das alte Notfallblatt und das alte Passwort öffnen den neuen Stand nicht mehr."),
+        hinweisKasten("warnung", "Nur nötig, wenn Passwort oder Notfallblatt in falsche Hände geraten sein könnten. Danach die Historie bereinigen und alte Sicherungen löschen, denn dort bleiben die alten Stände mit den alten Schlüsseln lesbar."),
+        formular(async ({ melde }) => {
+          if (Tresor.pruefePasswort(neu.value)) { melde(TEXTE["passwort-zu-kurz"]); return; }
+          if (neu.value !== wiederholung.value) { melde("Die beiden neuen Passwörter sind nicht gleich."); return; }
+          const { notfall, gruppen } = await ablauf.neuVerschluesselnVorbereiten(alt.value, neu.value);
+          for (const f of [alt, neu, wiederholung]) f.value = "";
+          zeigeNotfall(notfall, gruppen, {
+            bestaetigen: (eingaben) => ablauf.neuVerschluesselnBestaetigen(eingaben),
+            danach: () => {
+              ort = { bereich: "einstellungen", seite: "historie" };
+              zeigeOrt({ info: "Neu verschlüsselt und gespeichert. Bereinige jetzt die Historie und lösche alte Sicherungen." });
+            },
+            knopfText: "Bestätigen und neu verschlüsseln",
+            abbrechen: () => geheZu({ bereich: "einstellungen" }),
+          });
+        },
+        gruppe(feld("Bisheriges Passwort", alt), feld("Neues Passwort", neu, "Mindestens 12 Zeichen."), feld("Neues Passwort wiederholen", wiederholung)),
+        knopf("Weiter zum neuen Notfallblatt", { typ: "submit" })));
+    }
+
+    if (seiteName === "historie") {
+      return bereichsSeite("Historie bereinigen", { zurueck },
+        bannerOrt(hinweise),
+        absatz("GitHub hebt jeden gespeicherten Stand auf. Das ist praktisch, aber gelöschte Daten und alte Schlüssel stecken dann weiter in alten Ständen, verschlüsselt."),
+        absatz("Bereinigen ersetzt alle alten Stände durch den aktuellen. Danach lassen sich ältere Stände nur noch aus einer Sicherungsdatei holen."),
+        knopf("Erst eine Sicherung herunterladen", { art: "zweit", bei: sicherungHerunterladen }),
+        h("div", { klasse: "knopfreihe" }, knopf("Historie bereinigen", { art: "gefahr", bei: async (ereignis) => {
+          if (!window.confirm("Alle alten Stände bei GitHub durch den aktuellen ersetzen? Das lässt sich nicht rückgängig machen.")) return;
+          ereignis.target.disabled = true;
+          try {
+            await ablauf.historieBereinigen();
+            zeigeOrt({ info: "Die Historie besteht jetzt nur noch aus dem aktuellen Stand. GitHub entfernt die alten Stände nicht sofort ganz; sie sind aber verschlüsselt." });
+          } catch (fehler) {
+            fehlerAnzeigen(fehler);
+            ereignis.target.disabled = false;
+          }
+        } })));
+    }
+
+    if (seiteName === "loeschen") {
+      const d = ablauf.daten();
+      const jahre = (d.haeuser ?? []).flatMap((hs) => Daten.jahreVon(d, hs.id).map((j) => ({ hs, j })));
+      return bereichsSeite("Daten löschen", { zurueck },
+        bannerOrt(hinweise),
+        absatz("Die Daten bleiben unbegrenzt erhalten, bis du sie hier löschst. Die DSGVO verlangt, personenbezogene Daten nicht länger als nötig aufzubewahren."),
+        abschnitt("Abrechnungsjahre",
+          jahre.length === 0 ? klein("Keine Abrechnungsjahre.") : gruppe(jahre.map(({ hs, j }) => h("div", { klasse: "zeile zeile--waagrecht" },
+            h("span", {}, `${hs.bezeichnung} · ${j}`),
+            knopf("Löschen", { art: "gefahr-text", bei: () => {
+              if (!window.confirm(`${hs.bezeichnung}, ${j}: alle Kosten, Zählerstände, Zahlungen und verschickten Abrechnungen dieses Jahres löschen?`)) return;
+              ablauf.aendern((inhalt) => Daten.jahrLoeschen(inhalt, hs.id, j, { auchVerschickte: true }));
+              zeigeOrt({ info: "Gelöscht, aber noch nicht gespeichert. Danach die Historie bereinigen und alte Sicherungen löschen." });
+            } }))))),
+        abschnitt("Ehemalige Mieter",
+          klein("Name und neue Anschrift eines ausgezogenen Mieters entfernst du beim Mietverhältnis unter „Häuser“: „Personendaten entfernen“. Die Zahlen bleiben erhalten.")));
+    }
+    throw new Daten.DatenFehler("seite-fehlt");
   }
 
   /* ---------- Start ---------- */

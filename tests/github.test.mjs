@@ -71,8 +71,8 @@ describe("Anfragen", () => {
   });
 
   test("Sichtbarkeit des Repos", async () => {
-    assert.deepEqual({ ...(await G.verbindung(github().holen, REPO, TOKEN).pruefen()) }, { privat: true });
-    assert.deepEqual({ ...(await G.verbindung(github({ privat: false }).holen, REPO, TOKEN).pruefen()) }, { privat: false });
+    assert.deepEqual({ ...(await G.verbindung(github().holen, REPO, TOKEN).pruefen()) }, { privat: true, zweig: "main" });
+    assert.deepEqual({ ...(await G.verbindung(github({ privat: false }).holen, REPO, TOKEN).pruefen()) }, { privat: false, zweig: "main" });
   });
 
   test("lesen: noch kein Tresor, dann Tresor mit sha", async () => {
@@ -140,5 +140,36 @@ describe("Fehler", () => {
     await lehntAb(v.lesen(), "beschaedigt");
     const holen = async () => ({ status: 200, headers: { get: () => null }, json: async () => ({ type: "file", sha: "s", encoding: "none", content: "" }) });
     await lehntAb(G.verbindung(holen, REPO, TOKEN).lesen(), "zu-gross");
+  });
+});
+
+describe("Historie bereinigen", () => {
+  test("ein einziger Commit ohne Vorgänger mit demselben Inhalt", async () => {
+    const gh = github();
+    const v = G.verbindung(gh.holen, REPO, TOKEN);
+    let sha = await v.schreiben({ stand: 1 }, null);
+    sha = await v.schreiben({ stand: 2 }, sha);
+    sha = await v.schreiben({ stand: 3 }, sha);
+    assert.equal(gh.historie().length, 3);
+    await v.historieBereinigen();
+    const h = gh.historie();
+    assert.equal(h.length, 1);
+    assert.deepEqual(h[0].parents, []);
+    assert.equal(h[0].message, "Aktualisierung");
+    assert.deepEqual(gh.tresor(), { stand: 3 });
+    const patch = gh.anfragen.find((a) => a.optionen.method === "PATCH");
+    assert.deepEqual(JSON.parse(patch.optionen.body).force, true);
+    // Der sha der Datei bleibt gleich, Speichern geht weiter.
+    assert.equal((await v.lesen()).sha, sha);
+    await v.schreiben({ stand: 4 }, sha);
+    assert.equal(gh.historie().length, 2);
+  });
+
+  test("Fehler werden gemeldet", async () => {
+    const gh = github();
+    const v = G.verbindung(gh.holen, REPO, TOKEN);
+    await v.schreiben({ stand: 1 }, null);
+    gh.zustand.stoerung = 403;
+    await lehntAb(v.historieBereinigen(), "rechte", 403);
   });
 });
