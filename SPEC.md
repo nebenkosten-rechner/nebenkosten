@@ -315,8 +315,10 @@ Im lokalen Speicher des Browsers, und sonst nirgends:
   `<template>`-Elemente oder `createElementNS`.
 - Keine fremden Skripte, Schriften, Bilder oder Dienste. Kein Tracking, keine
   Fehlerberichte nach außen. Keine Konsolenausgaben mit Daten.
-- Fehlermeldungen nennen, was nicht geklappt hat und was zu tun ist, aber nie
-  Werte aus den Daten.
+- Fehlermeldungen nennen, was nicht geklappt hat und was zu tun ist. Die
+  Meldungen der Logik (Rechenkern, Tresor, GitHub, Ablauf, Daten) enthalten
+  nie Werte aus den Daten, nur einen Code und Verweise; erst die Oberfläche
+  zeigt an der passenden Stelle, worauf sich eine Meldung bezieht.
 
 ### 3.10 Datensparsamkeit und Löschen
 
@@ -449,7 +451,7 @@ einmal eingestellt werden müssen.
 | --- | --- |
 | `art` | Kostenart, aus einer Liste nach § 2 BetrKV oder frei benannt |
 | `teil` | optional: Teil einer Rechnung, der anders verteilt wird, z. B. Grundgebühr und Verbrauch beim Wasser |
-| `betrag` | umlagefähige Gesamtkosten des Jahres für das ganze Haus |
+| `betrag` | umlagefähige Gesamtkosten des Jahres für das ganze Haus; `null`, solange er fehlt |
 | `schluessel` | `flaeche`, `einheiten`, `personen` oder `verbrauch` |
 | `zaehler`, `gesamtverbrauch` | nur bei `verbrauch`: welche Wohnungszähler gelten und welche Menge die Rechnung für das ganze Haus nennt (Hauptzähler) |
 
@@ -515,7 +517,7 @@ Für einen Abschnitt `a` in Wohnung `w` und eine Kostenposition mit Betrag `K`:
   eine Wohnung, die das ganze Jahr leer stand, sind keine Stände nötig;
   fehlen sie, zählt ihr Verbrauch in der Summe der Wohnungszähler als 0.
 - Fehlt ein nötiger Zählerstand oder ist ein Verbrauch negativ, rechnet die
-  App diese Position nicht und sagt, welcher Stand fehlt.
+  App diese Position nicht und sagt, welche Stände fehlen, alle auf einmal.
 
 ### 5.3 Leerstand und Vermieteranteil
 
@@ -678,10 +680,19 @@ Breite):** Seitenleiste links, Werkzeugleiste oben.
    Abrechnungen verschickt sind.
 2. **Häuser:** Haus, darin Wohnungen mit Fläche, darin Mietverhältnisse mit
    Name, Zeitraum, Personen und Vorauszahlung. Einzug und Auszug als eigene
-   Aktionen, die nach dem Zählerstand fragen.
-3. **Kosten:** je Haus und Jahr die Kostenpositionen mit Betrag und
-   Schlüssel, darunter die Zählerstände je Wohnung und die gezahlten
-   Vorauszahlungen. Fehlende Eingaben sind markiert.
+   Aktionen.
+3. **Kosten:** je Haus und Jahr:
+   - die Kostenpositionen mit Betrag und Schlüssel; die Kostenart wird aus
+     der Liste nach § 2 BetrKV gewählt, die einen üblichen Schlüssel
+     vorschlägt, oder frei benannt
+   - die Zählerstände je Wohnung, genau an den nötigen Grenzen:
+     Jahresbeginn, jeder Einzug und Auszug im Jahr, Jahresende. So fragt die
+     App bei jedem Mieterwechsel nach dem Stand. Zählerwechsel lassen sich
+     eintragen.
+   - die gezahlten Vorauszahlungen je Mietverhältnis, mit dem Soll daneben
+     und einem Knopf, der es übernimmt
+   - oben eine Liste „Noch offen“ aus den Prüfungen des Rechenkerns, mit
+     Bezug („Zählerstand fehlt: Dachgeschoss, Wasser, 01.04.2025“)
 4. **Abrechnung:** je Mietverhältnis das Ergebnis, ein Tipp öffnet die
    Abrechnung wie gedruckt. Knöpfe „Drucken“ und „Als verschickt markieren“.
    Darunter der Vermieteranteil des Hauses.
@@ -767,6 +778,16 @@ außerhalb des Browsers prüfen.
 - Personen und Vorauszahlung ab einem Tag; ohne „Personenzahl erfassen“
   keine Personenzahl
 - was die Stammdaten anlegen, rechnet der Rechenkern ohne Fehler
+
+**Jahre:**
+
+- neues Jahr übernimmt Positionen des Vorjahrs ohne Beträge
+- Kostenpositionen mit allen Prüfungen; die Kostenarten enthalten kein
+  Kabelfernsehen
+- Grenzen für Zählerstände bei Mieterwechsel, mit und ohne Leerstand;
+  Stand zum Jahresbeginn wird im Vorjahr geändert statt verdoppelt
+- Zählerwechsel, gezahlte Vorauszahlungen, Soll im Jahr
+- ein vollständig erfasstes Jahr rechnet ohne Fehler
 
 **Verbindung und Ablauf** (gegen ein nachgebautes GitHub, ohne Netz):
 
