@@ -223,7 +223,7 @@ Im lokalen Speicher des Browsers, und sonst nirgends:
   für `nk:geraet`, damit der Token, damit wird `tresor.json` geladen und mit
   dem Passwortschlüssel geöffnet.
 - Datenschlüssel und Token bleiben nur im Arbeitsspeicher.
-- Nach 10 Minuten ohne Bedienung sperrt sich die App. Das wird auch beim
+- Nach einer Stunde ohne Bedienung sperrt sich die App. Das wird auch beim
   Zurückkehren in den Tab geprüft, weil iOS Zeitgeber im Hintergrund anhält.
   Ein Knopf „Sperren“ sperrt sofort.
 - Beim Sperren werden alle Verweise auf Daten und Schlüssel verworfen und die
@@ -323,11 +323,18 @@ nötig ist:
 Nicht gespeichert: Geburtsdaten, Telefon, E-Mail, Bankdaten, Kaltmiete,
 Kaution, Namen weiterer Haushaltsmitglieder.
 
-Löschen: Abrechnungsjahre, die älter als die eingestellte Aufbewahrungsdauer
-sind, schlägt die App zum Löschen vor. Mietverhältnisse, zu denen danach kein
-Jahr mehr gehört und die beendet sind, werden mitgelöscht. Danach empfiehlt
-die App, die Historie zu bereinigen und alte Sicherungen zu löschen. Die
-Aufbewahrungsdauer ist eine Einstellung (Abschnitt 10).
+Aufbewahrung: Die Daten bleiben unbegrenzt erhalten (Abschnitt 10). Die App
+schlägt nichts zum Löschen vor. Von Hand lässt sich in den Einstellungen:
+
+- **ein Abrechnungsjahr eines Hauses löschen**, mit allen Kosten,
+  Ablesungen, Zahlungen und verschickten Abrechnungen dieses Jahres
+- **die Personendaten eines beendeten Mietverhältnisses entfernen**: Name und
+  Anschrift nach dem Auszug werden im Mietverhältnis und in allen seinen
+  verschickten Abrechnungen durch „Ehemaliger Mieter“ ersetzt, die Zahlen
+  bleiben
+
+Nach jedem Löschen empfiehlt die App, die Historie zu bereinigen und alte
+Sicherungen zu löschen, weil die Daten sonst dort weiter stecken.
 
 ## 4. Datenmodell
 
@@ -345,7 +352,6 @@ kurze Zeichenketten und tragen keine Bedeutung.
     "anschrift": ["Musterweg 1", "12345 Musterstadt"],
     "zahlungshinweis": "Bitte überweisen Sie den Betrag auf das bekannte Konto."
   },
-  "einstellungen": { "aufbewahrungJahre": null },
   "haeuser": [
     {
       "id": "h7k2",
@@ -649,7 +655,7 @@ Breite):** Seitenleiste links, Werkzeugleiste oben.
 5. **Einstellungen:** Sperren, Sicherung exportieren und öffnen, Notfallblatt
    neu drucken (nur nach Eingabe des Notfallschlüssels), Passwort ändern,
    Tresor neu verschlüsseln, Historie bereinigen, Gerät neu einrichten,
-   Gerät entfernen, Vermieterangaben, Aufbewahrungsdauer.
+   Gerät entfernen, Vermieterangaben, Daten löschen (Abschnitt 3.10).
 
 ### Eingaben
 
@@ -763,13 +769,19 @@ Keine Rechtsberatung, sondern die Regeln, nach denen gerechnet wird:
   kein Teil der Betriebskostenabrechnung. Ein Rechner dafür ist vorgemerkt;
   vor dem Bau ist die 2026 geänderte Fassung zu prüfen.
 
-## 10. Offene Entscheidungen
+## 10. Entscheidungen
 
-1. **Aufbewahrungsdauer** für abgeschlossene Abrechnungsjahre. Ohne
-   Einstellung löscht die App nichts und schlägt nichts vor.
-2. **Namen** der Organisation und des Daten-Repos. Neutral, ohne Familiennamen
-   und ohne Adresse.
-3. **Sperrzeit:** 10 Minuten ohne Bedienung, oder anders?
+Festgelegt vom Betreuer, nachdem die rechtlichen Hinweise besprochen waren:
+
+1. **Aufbewahrung:** unbegrenzt. Die DSGVO verlangt, personenbezogene Daten
+   nur so lange zu speichern, wie sie gebraucht werden (Art. 5 Abs. 1 lit. e).
+   Unbegrenzt ist deshalb angreifbar; das Löschen von Hand bleibt möglich
+   (Abschnitt 3.10).
+2. **Namen:** Organisation und Daten-Repo sind neutral benannt. Der Name des
+   Daten-Repos steht bewusst nicht in diesem Repository.
+3. **Sperrzeit:** eine Stunde ohne Bedienung.
+4. **Leerstand bei Personenumlage:** zählt mit 0 Personen (Abschnitt 9).
+5. **Nicht enthalten:** Ausweis nach § 35a EStG und Kaltmiete (Abschnitt 1).
 
 ## 11. Bauschritte
 
