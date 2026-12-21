@@ -442,8 +442,10 @@ Endstand des Abschnitts davor und Anfangsstand des Abschnitts danach. Die
 Grenzen eines Jahres sind sein Beginn (`JJJJ-01-01`), jeder Ein- und Auszug
 (Einzug: der Einzugstag, Auszug: der Tag nach dem letzten Miettag) und sein
 Ende (`JJJJ+1-01-01`, in der Oberfläche „31.12. abends“). Der Stand zum
-Jahresbeginn wird aus dem Vorjahr übernommen. Ein Zählerwechsel ist ein
-Eintrag mit Endstand des alten und Anfangsstand des neuen Zählers.
+Jahresbeginn wird aus dem Vorjahr übernommen: Gesucht wird in den Ablesungen
+aller Jahre des Hauses; zwei verschiedene Stände für dieselbe Grenze sind ein
+Fehler. Ein Zählerwechsel ist ein Eintrag mit Endstand des alten und
+Anfangsstand des neuen Zählers (`alt`, `neu` statt `stand`).
 
 **Gezahlt:** Summe der tatsächlich gezahlten Vorauszahlungen je
 Mietverhältnis und Jahr. Vorbelegt mit dem Soll (Abschnitt 5.6) und
@@ -487,6 +489,10 @@ Für einen Abschnitt `a` in Wohnung `w` und eine Kostenposition mit Betrag `K`:
   Vermieter. Ist die Summe der Wohnungszähler größer als der Gesamtverbrauch,
   rechnet die App mit der Summe, damit die Anteile nicht über 100 % steigen,
   und zeigt einen Hinweis.
+- Nötig sind die Stände an allen Grenzen einer Wohnung, die im Jahr
+  mindestens einen Miettag hat, auch an den Grenzen ihres Leerstands. Für
+  eine Wohnung, die das ganze Jahr leer stand, sind keine Stände nötig;
+  fehlen sie, zählt ihr Verbrauch in der Summe der Wohnungszähler als 0.
 - Fehlt ein nötiger Zählerstand oder ist ein Verbrauch negativ, rechnet die
   App diese Position nicht und sagt, welcher Stand fehlt.
 
@@ -505,6 +511,10 @@ ihn je Haus und Jahr, er erscheint auf keiner Mieterabrechnung.
   kaufmännisch (ab 0,5 Cent aufwärts).
 - Die Summe einer Abrechnung ist die Summe ihrer gerundeten Positionen.
 - Mieteranteile plus Vermieteranteil ergeben je Position genau den Betrag.
+  Treffen mehrere Anteile genau auf einen halben Cent, kann der
+  Vermieteranteil dadurch um wenige Cent negativ werden. Jeder Mieter kann
+  seinen Betrag so selbst nachrechnen; das ist wichtiger als ein
+  Vermieteranteil, der nie unter 0 fällt.
 
 ### 5.5 Ergebnis
 
@@ -512,7 +522,9 @@ ihn je Haus und Jahr, er erscheint auf keiner Mieterabrechnung.
 Ergebnis = Summe der Anteile − gezahlte Vorauszahlungen
 ```
 
-Positiv: Nachzahlung. Negativ: Guthaben.
+Positiv: Nachzahlung. Negativ: Guthaben. Fehlen die gezahlten
+Vorauszahlungen, gibt es kein Ergebnis; das ist ein Fehler, kein Hinweis, weil
+sonst eine Abrechnung ohne Abzug entstehen könnte.
 
 ### 5.6 Soll-Vorauszahlung
 
