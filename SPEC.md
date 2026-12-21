@@ -326,7 +326,8 @@ nötig ist:
 - Name des Mieters, so wie er auf der Abrechnung steht
 - neue Anschrift, nur nach dem Auszug, weil die Abrechnung dorthin geht
 - Mietbeginn und Mietende
-- Personenzahl mit Änderungsdatum, nur wenn im Haus eine Kostenart nach
+- Personenzahl mit Änderungsdatum, nur wenn für das Haus „Personenzahl
+  erfassen“ eingeschaltet ist; das ist nötig, sobald dort eine Kostenart nach
   Personen verteilt wird
 - monatliche Vorauszahlung mit Änderungsdatum, gezahlte Vorauszahlungen als
   Summe je Jahr
@@ -369,6 +370,7 @@ kurze Zeichenketten und tragen keine Bedeutung.
       "id": "h7k2",
       "bezeichnung": "Musterweg 3",
       "anschrift": ["Musterweg 3", "12345 Musterstadt"],
+      "personenErfassen": true,
       "wohnungen": [
         { "id": "w1", "bezeichnung": "Erdgeschoss", "flaeche": 6000 },
         { "id": "w2", "bezeichnung": "1. Obergeschoss", "flaeche": 7000 },
@@ -418,6 +420,10 @@ kurze Zeichenketten und tragen keine Bedeutung.
 - Die Gesamtfläche eines Hauses ist die Summe der Wohnungsflächen. Sie wird
   nie getrennt eingegeben, damit Schlüssel und Rechnung nicht auseinanderlaufen.
 - Die Zahl der Einheiten ist die Zahl der Wohnungen.
+- `personenErfassen` schaltet die Personenzahl bei den Mietverhältnissen des
+  Hauses ein. Ausgeschaltet speichert die App keine Personenzahl.
+- Eine Wohnung lässt sich nur löschen, wenn sie weder Mietverhältnisse noch
+  Zählerstände hat; ein Haus nur ohne Wohnungen und ohne Abrechnungsjahre.
 
 ### Mietverhältnisse
 
@@ -426,7 +432,10 @@ kurze Zeichenketten und tragen keine Bedeutung.
 - Zwei Mietverhältnisse derselben Wohnung dürfen sich nicht überschneiden.
 - Jeder Tag einer Wohnung ohne Mietverhältnis ist Leerstand.
 - `personen` und `vorauszahlung` sind Listen von Änderungen mit Datum. Der
-  erste Eintrag gilt ab Mietbeginn.
+  erste Eintrag gilt ab Mietbeginn und lässt sich nur ändern, nicht entfernen.
+- Ein früheres Mietverhältnis lässt sich mit Einzug und Auszug zugleich
+  nachtragen. Ohne Auszug ist ein neues Mietverhältnis offen und darf vor
+  keinem anderen liegen.
 
 ### Jahre
 
@@ -748,6 +757,16 @@ außerhalb des Browsers prüfen.
 - Iterationszahl unter 600 000 wird abgelehnt
 - Passwort ändern: neues Passwort öffnet, altes nicht mehr (im neuen Stand)
 - Auffüllen auf 4 KiB
+
+**Stammdaten:**
+
+- Zahlen im deutschen Format lesen und schreiben, ohne Runden und Raten
+- Häuser, Wohnungen, Mietverhältnisse anlegen, ändern, löschen mit allen
+  Pflichtangaben und Sperren
+- keine Überschneidung bei Einzug, Auszug und geändertem Beginn
+- Personen und Vorauszahlung ab einem Tag; ohne „Personenzahl erfassen“
+  keine Personenzahl
+- was die Stammdaten anlegen, rechnet der Rechenkern ohne Fehler
 
 **Verbindung und Ablauf** (gegen ein nachgebautes GitHub, ohne Netz):
 
