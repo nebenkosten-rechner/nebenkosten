@@ -175,21 +175,26 @@ Zweck gebunden (`nebenkosten-tresor/1/inhalt`, `…/1/passwort`,
   Verschlüsseln mit Leerzeichen auf ein Vielfaches von 4 KiB aufgefüllt, damit
   die Dateigröße weniger über die Datenmenge verrät.
 - Die Iterationszahl steht in der Datei, damit sie später steigen kann. Unter
-  600 000 öffnet die App keinen Tresor.
+  600 000 öffnet die App keinen Tresor, über 10 000 000 auch nicht, damit eine
+  veränderte Datei die App nicht minutenlang blockiert.
 - Nach dem Entpacken ist der Datenschlüssel nicht exportierbar. Wo er neu
   verpackt werden muss (Passwort ändern, Wiederherstellung), wird er dafür
   einmal exportierbar entpackt und danach verworfen.
 
 **Passwort:** mindestens 12 Zeichen, empfohlen ist ein Satz oder vier bis
-fünf Wörter. Weitere Regeln gibt es nicht. Beim Einrichten steht deutlich in
+fünf Wörter. Weitere Regeln gibt es nicht. Vor der Ableitung wird das Passwort
+in die Unicode-Normalform NFC gebracht, damit Umlaute auf Mac und iPhone
+dieselben Bytes ergeben. Beim Einrichten steht deutlich in
 der App: Ohne Passwort und ohne Notfallblatt sind die Daten verloren, niemand
 kann sie wiederherstellen.
 
 **Notfallblatt:** 16 Zufallsbytes, geschrieben als 26 Zeichen Crockford-Base32
 plus 2 Prüfzeichen, in Vierergruppen (`K7Q2-9XMB-…`). Die Eingabe ignoriert
 Groß- und Kleinschreibung, Leerzeichen und Bindestriche und liest `O` als `0`
-sowie `I` und `L` als `1`. Die Prüfzeichen fangen Tippfehler ab, bevor
-überhaupt entschlüsselt wird. Das Blatt wird einmal beim Anlegen des Tresors
+sowie `I` und `L` als `1`. Die Prüfzeichen fangen fast jeden Tippfehler ab,
+bevor überhaupt entschlüsselt wird; ein vertipptes Zeichen bleibt nur mit
+einer Wahrscheinlichkeit von etwa 1 zu 1000 unbemerkt und führt dann zur
+Meldung, dass der Schlüssel nicht passt. Das Blatt wird einmal beim Anlegen des Tresors
 gedruckt und enthält außerdem die Adresse der App und eine kurze Anleitung.
 Zur Bestätigung tippt man zwei Gruppen vom Ausdruck wieder ein.
 Einen QR-Code gibt es nicht: Zum Einlesen bräuchte die App Kamerazugriff, oder
