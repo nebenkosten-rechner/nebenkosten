@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ku1JbanqF1DrbSrADXQgNiK38YB48snw5I7uCVHAo+E='; style-src 'sha256-ZDxqOgG6hOTfXYz4n1FJGZ5WMVWco3ynRuNOYpp3IGo='; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sZYlXNsJom2bctCoaZUfzm89ErQfm1T7y+0NHsvFuaw='; style-src 'sha256-mhpehSkfntSQePUx8eAuJlefLpafhJ35x3my8dIT4co='; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -343,6 +343,58 @@ select.eingabe { -webkit-appearance: none; appearance: none; color: var(--tinte)
 .schalter:checked { background: #34c759; }
 .schalter:checked::after { transform: translateX(20px); }
 
+/* ---------- Übersicht ---------- */
+
+.karte { margin: 0 0 16px; padding: 16px; background: var(--flaeche); border-radius: var(--radius); }
+.karte__titel { margin: 0 0 8px; font-size: var(--text); font-weight: 600; }
+.karte__aktionen { display: flex; flex-wrap: wrap; gap: 8px; }
+.karte__aktionen .knopf { width: auto; margin: 0; min-height: 44px; }
+.karte .banner { margin: 8px 0 12px; }
+.pruefliste { margin: 0 0 8px; padding: 0; list-style: none; }
+.pruefliste li { padding: 4px 0; }
+.pruefliste .erledigt { color: var(--tinte); }
+.pruefliste .offen { color: var(--tinte-2); }
+.schritte { margin: 0 0 16px; padding-left: 24px; }
+.schritte li + li { margin-top: 8px; }
+.unsichtbar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.knopfreihe { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+.knopfreihe .knopf { margin: 0; }
+
+/* ---------- Abrechnungsblatt ---------- */
+
+.blatt-rahmen {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 24px 20px;
+  background: #ffffff;
+  color: #000000;
+  border-radius: var(--radius);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+.blatt { font-size: 14px; line-height: 1.45; overflow-wrap: normal; word-break: normal; -webkit-hyphens: auto; hyphens: auto; }
+.blatt-rahmen .blatt { min-width: 38rem; }
+.blatt p { margin: 0 0 10px; }
+.blatt__kopf { margin-bottom: 20px; }
+.blatt__absender { font-size: 11px; color: #555555; }
+.blatt__empfaenger { margin: 12px 0 16px !important; }
+.blatt__datum { text-align: right; }
+.blatt__titel { margin: 0 0 12px; font-size: 18px; font-weight: 700; }
+.blatt__ueberschrift { margin: 18px 0 6px; font-size: 15px; font-weight: 600; }
+.blatt table { border-collapse: collapse; width: 100%; margin: 0 0 12px; }
+.blatt th, .blatt td, .blatt__tabelle--bildschirm th, .blatt__tabelle--bildschirm td { padding: 4px 6px; text-align: left; vertical-align: top; }
+.blatt__angaben th { width: 35%; font-weight: 400; color: #444444; }
+.blatt__tabelle th { border-bottom: 1px solid #000000; font-weight: 600; font-size: 12px; }
+.blatt__tabelle td { border-bottom: 0.5px solid #cccccc; font-size: 12.5px; }
+.blatt .zahl, .blatt__tabelle--bildschirm .zahl { text-align: right; white-space: nowrap; }
+.blatt__ergebnis { width: auto !important; margin-left: auto !important; min-width: 60%; }
+.blatt__ergebnis td { text-align: right; }
+.blatt__summe th, .blatt__summe td { border-top: 1.5px solid #000000; font-weight: 700; font-size: 15px; }
+.blatt__summe--nachzahlung td { color: #c0392b; }
+.blatt__rollen { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.blatt__tabelle--bildschirm { border-collapse: collapse; width: 100%; min-width: 34rem; font-size: var(--text-klein); background: var(--flaeche); border-radius: var(--radius); overflow-wrap: normal; }
+.blatt__tabelle--bildschirm th { font-weight: 600; border-bottom: 0.5px solid var(--linie); }
+.blatt__gruss { margin-top: 20px !important; }
+
 /* ---------- Meldungen ---------- */
 
 .meldung { margin: 0 4px 12px; color: var(--rot); font-size: var(--text-klein); }
@@ -401,13 +453,21 @@ select.eingabe { -webkit-appearance: none; appearance: none; color: var(--tinte)
 
 .druck { display: none; }
 
-@page { margin: 2cm; }
+@page { size: A4; margin: 2cm 2cm 2cm 2.5cm; }
 
 @media print {
   html, body { background: #ffffff; color: #000000; }
   #app { display: none; }
   .druck { display: block; }
   .notfallblatt { font-size: 12pt; line-height: 1.5; }
+  .blatt { font-size: 10pt; break-after: page; page-break-after: always; }
+  .blatt:last-child { break-after: auto; page-break-after: auto; }
+  .blatt__rollen { overflow: visible; }
+  .blatt__tabelle td, .blatt__tabelle th { font-size: 9pt; }
+  .blatt__titel { font-size: 14pt; }
+  .blatt__summe th, .blatt__summe td { font-size: 11pt; }
+  .blatt__summe--nachzahlung td { color: #000000; }
+  .blatt tr { break-inside: avoid; }
   .notfallblatt h1 { font-size: 20pt; margin: 0 0 4pt; }
   .notfallblatt h2 { font-size: 13pt; margin: 18pt 0 4pt; }
   .notfallblatt__schluessel {
@@ -464,6 +524,16 @@ select.eingabe { -webkit-appearance: none; appearance: none; color: var(--tinte)
 <body>
 <main id="app" class="app"></main>
 <div id="druck" class="druck"></div>
+<template id="symbol-uebersicht">
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path fill="currentColor" d="M4 3h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm10 0h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM4 13h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1Zm10 0h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1Z"/>
+  </svg>
+</template>
+<template id="symbol-abrechnung">
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path fill="currentColor" d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm7 1.5V8a1 1 0 0 0 1 1h4.5L13 3.5ZM8 12a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2H8Zm0 4a1 1 0 1 0 0 2h5a1 1 0 1 0 0-2H8Z"/>
+  </svg>
+</template>
 <template id="symbol-haus">
   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
     <path fill="currentColor" d="M11.3 2.3a1 1 0 0 1 1.4 0l9 8.5a1 1 0 0 1-1.4 1.4L20 11.9V20a2 2 0 0 1-2 2h-3.5a1 1 0 0 1-1-1v-5h-3v5a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2v-8.1l-.3.3a1 1 0 1 1-1.4-1.4l9-8.5Z"/>
@@ -2018,6 +2088,9 @@ const Daten = (() => {
 
   function mieteLoeschen(inhalt, mietId) {
     miete(inhalt, mietId);
+    if ((inhalt.jahre ?? []).some((j) => (j.abrechnungen ?? []).some((x) => x.mietverhaeltnis === mietId))) {
+      throw fehler("miete-hat-abrechnungen");
+    }
     inhalt.mietverhaeltnisse = inhalt.mietverhaeltnisse.filter((m) => m.id !== mietId);
     for (const j of inhalt.jahre ?? []) {
       if (Array.isArray(j.gezahlt)) j.gezahlt = j.gezahlt.filter((g) => g.mietverhaeltnis !== mietId);
@@ -2296,6 +2369,212 @@ const Daten = (() => {
 })();
 // ==== DATEN ENDE ====
 
+// ==== ABRECHNUNG ANFANG ====
+/* Die Abrechnung eines Mietverhältnisses als Blatt (SPEC 6), das Verschicken
+   mit unveränderlicher Kopie (SPEC 4) und der Stand je Haus und Jahr für die
+   Übersicht (SPEC 7). Ohne Zugriff auf die Seite. Ein Blatt enthält alles,
+   was gedruckt wird, als reine Daten; die Oberfläche setzt es nur noch. */
+const Abrechnung = (() => {
+  const fehler = (code) => new Daten.DatenFehler(code);
+  const kopie = (x) => JSON.parse(JSON.stringify(x));
+  const tag = (iso) => Rechenkern.tagNummer(iso);
+  const iso = (n) => Rechenkern.isoDatum(n);
+
+  /** Erster Tag des übernächsten Monats nach `datum`. */
+  function uebernaechsterMonat(datum) {
+    const [j, m] = datum.split("-").map(Number);
+    const ziel = new Date(Date.UTC(j, m + 1, 1));
+    return ziel.toISOString().slice(0, 10);
+  }
+
+  const frist = (jahr) => `${jahr + 1}-12-31`;
+
+  function angabenVon(eintrag, mietId) {
+    return (eintrag.angaben ?? []).find((a) => a.mietverhaeltnis === mietId) ?? null;
+  }
+
+  /** Setzt Datum und Angaben zur neuen Vorauszahlung, bevor die Abrechnung verschickt wird. */
+  function angabenSetzen(inhalt, hausId, jahr, mietId, { datum, betrag, ab, zuschlag, begruendung }) {
+    const eintrag = Daten.jahr(inhalt, hausId, jahr);
+    Daten.miete(inhalt, mietId);
+    const alt = angabenVon(eintrag, mietId) ?? { mietverhaeltnis: mietId, datum: null, vorauszahlung: { betrag: null, ab: null, zuschlag: 0, begruendung: "" } };
+    const neu = kopie(alt);
+    if (datum !== undefined) {
+      if (datum !== null && tag(datum) === null) throw fehler("datum-ungueltig");
+      neu.datum = datum;
+    }
+    const v = neu.vorauszahlung;
+    if (betrag !== undefined) {
+      if (betrag !== null && !(Number.isSafeInteger(betrag) && betrag >= 0)) throw fehler("betrag-ungueltig");
+      v.betrag = betrag;
+    }
+    if (ab !== undefined) {
+      if (ab !== null && (tag(ab) === null || !ab.endsWith("-01"))) throw fehler("datum-ungueltig");
+      v.ab = ab;
+    }
+    if (zuschlag !== undefined) {
+      if (!(Number.isSafeInteger(zuschlag) && zuschlag >= 0)) throw fehler("betrag-ungueltig");
+      v.zuschlag = zuschlag;
+    }
+    if (begruendung !== undefined) v.begruendung = String(begruendung ?? "").trim();
+    eintrag.angaben = [...(eintrag.angaben ?? []).filter((a) => a.mietverhaeltnis !== mietId), neu];
+  }
+
+  /** Zählerstände eines Abschnitts für den Ausdruck. */
+  function zaehlerFuer(inhalt, hausId, wohnungId, zaehler, von, bisExkl) {
+    const anfang = Daten.ablesungAn(inhalt, hausId, wohnungId, zaehler, von);
+    const ende = Daten.ablesungAn(inhalt, hausId, wohnungId, zaehler, bisExkl);
+    const wechsel = (inhalt.jahre ?? []).filter((j) => j.haus === hausId)
+      .flatMap((j) => j.ablesungen ?? [])
+      .filter((a) => a.wohnung === wohnungId && a.zaehler === zaehler && a.stand === undefined && a.grenze > von && a.grenze < bisExkl)
+      .map((a) => ({ grenze: a.grenze, alt: a.alt, neu: a.neu }))
+      .sort((a, b) => a.grenze.localeCompare(b.grenze));
+    return {
+      zaehler,
+      anfang: anfang ? (anfang.neu ?? anfang.stand) : null,
+      ende: ende ? (ende.alt ?? ende.stand) : null,
+      wechsel,
+    };
+  }
+
+  /**
+   * Alles, was auf dem Blatt eines Mietverhältnisses steht, als reine Daten.
+   * `vollstaendig` ist false, solange etwas fehlt; dann darf es nicht
+   * verschickt werden.
+   */
+  function blatt(inhalt, hausId, jahr, mietId, { heute }) {
+    const e = Rechenkern.abrechnen(inhalt, hausId, jahr);
+    const a = e.abrechnungen.find((x) => x.mietverhaeltnis === mietId);
+    if (!a) throw fehler("keine-abrechnung");
+    const eintrag = Daten.jahr(inhalt, hausId, jahr);
+    const hs = Daten.haus(inhalt, hausId);
+    const m = Daten.miete(inhalt, mietId);
+    const { wohnung: w } = Daten.wohnungMitHaus(inhalt, m.wohnung);
+    const angaben = angabenVon(eintrag, mietId);
+    const datum = angaben?.datum ?? heute;
+    const vermieter = inhalt.vermieter ?? {};
+    const bisExkl = iso(tag(a.bis) + 1);
+
+    const mitPersonen = a.posten.some((p) => p.schluessel === "personen");
+    const personen = mitPersonen
+      ? [...(m.personen ?? [])].sort((x, y) => x.ab.localeCompare(y.ab))
+        .map((s, i, liste) => {
+          const bis = i + 1 < liste.length ? iso(tag(liste[i + 1].ab) - 1) : a.bis;
+          return { von: s.ab < a.von ? a.von : s.ab, bis: bis > a.bis ? a.bis : bis, anzahl: s.anzahl };
+        })
+        .filter((s) => s.von <= a.bis && s.bis >= a.von)
+      : null;
+
+    const zaehlerNamen = [...new Set(a.posten.filter((p) => p.schluessel === "verbrauch")
+      .map((p) => (eintrag.kosten ?? []).find((k) => k.id === p.kosten)?.zaehler).filter(Boolean))];
+    const zaehler = zaehlerNamen.map((z) => ({
+      ...zaehlerFuer(inhalt, hausId, w.id, z, a.von, bisExkl),
+      verbrauch: a.posten.find((p) => p.schluessel === "verbrauch" && (eintrag.kosten ?? []).find((k) => k.id === p.kosten)?.zaehler === z)?.anteil ?? null,
+    }));
+
+    let vorauszahlung = null;
+    if (a.laufend && a.summe !== null) {
+      const v = angaben?.vorauszahlung ?? {};
+      const zuschlag = v.zuschlag ?? 0;
+      const vorschlag = Rechenkern.vorschlagVorauszahlung(a.summe, a.tage, e.tage, zuschlag);
+      const ab = v.ab ?? uebernaechsterMonat(datum);
+      const bisher = Daten.stufeAm(m.vorauszahlung, "monatlich", ab);
+      const betrag = v.betrag ?? vorschlag;
+      if (m.ende === null || m.ende >= ab) {
+        vorauszahlung = { vorschlag, betrag, ab, bisher, zuschlag, begruendung: v.begruendung ?? "", aendert: betrag !== bisher };
+      }
+    }
+
+    const fehlerHier = e.fehler.filter((f) => !f.ref?.mietverhaeltnis || f.ref.mietverhaeltnis === mietId);
+    return kopie({
+      jahr,
+      datum,
+      ort: String(vermieter.anschrift?.[1] ?? "").replace(/^\s*\d{4,5}\s+/, ""),
+      vermieter: { name: vermieter.name ?? "", anschrift: vermieter.anschrift ?? [] },
+      empfaenger: {
+        name: m.name,
+        anschrift: m.ende !== null && m.anschriftNachAuszug ? m.anschriftNachAuszug : (hs.anschrift ?? []),
+      },
+      haus: { bezeichnung: hs.bezeichnung, anschrift: hs.anschrift ?? [] },
+      wohnung: { bezeichnung: w.bezeichnung, flaeche: w.flaeche },
+      zeitraum: { von: `${jahr}-01-01`, bis: `${jahr}-12-31` },
+      nutzung: { von: a.von, bis: a.bis, tage: a.tage, jahrTage: e.tage },
+      personen,
+      posten: a.posten,
+      summe: a.summe,
+      gezahlt: a.gezahlt,
+      ergebnis: a.ergebnis,
+      zahlungshinweis: vermieter.zahlungshinweis ?? "",
+      zaehler,
+      vorauszahlung,
+      vollstaendig: a.summe !== null && a.ergebnis !== null && fehlerHier.length === 0,
+      fehler: fehlerHier.map((f) => f.code),
+    });
+  }
+
+  function fassungen(inhalt, hausId, jahr, mietId) {
+    return (Daten.jahr(inhalt, hausId, jahr).abrechnungen ?? []).filter((x) => x.mietverhaeltnis === mietId)
+      .sort((x, y) => x.fassung - y.fassung);
+  }
+
+  /** Warnungen vor dem Verschicken (SPEC 9). */
+  function warnungen(inhalt, hausId, jahr, mietId, { heute }) {
+    const b = blatt(inhalt, hausId, jahr, mietId, { heute });
+    const vorige = fassungen(inhalt, hausId, jahr, mietId).at(-1) ?? null;
+    const nachFrist = heute > frist(jahr);
+    return {
+      nachFrist,
+      hoeherNachFrist: nachFrist && vorige !== null && b.ergebnis > vorige.blatt.ergebnis,
+      ersteNachFrist: nachFrist && vorige === null && b.ergebnis > 0,
+    };
+  }
+
+  /**
+   * Markiert die Abrechnung als verschickt: unveränderliche Kopie als neue
+   * Fassung, und die neue Vorauszahlung ab ihrem Monat beim Mietverhältnis.
+   */
+  function verschicken(inhalt, hausId, jahr, mietId, { heute }) {
+    const b = blatt(inhalt, hausId, jahr, mietId, { heute });
+    if (!b.vollstaendig) throw fehler("unvollstaendig");
+    const eintrag = Daten.jahr(inhalt, hausId, jahr);
+    const fassung = (fassungen(inhalt, hausId, jahr, mietId).at(-1)?.fassung ?? 0) + 1;
+    eintrag.abrechnungen = [...(eintrag.abrechnungen ?? []), { mietverhaeltnis: mietId, fassung, datum: b.datum, verschickt: heute, blatt: b }];
+    if (b.vorauszahlung?.aendert) Daten.vorauszahlungSetzen(inhalt, mietId, b.vorauszahlung.ab, b.vorauszahlung.betrag);
+    return fassung;
+  }
+
+  /** Stand eines Hauses in einem Jahr für die Übersicht. */
+  function stand(inhalt, hausId, jahr, { heute }) {
+    let eintrag;
+    try {
+      eintrag = Daten.jahr(inhalt, hausId, jahr);
+    } catch {
+      return { angelegt: false, frist: frist(jahr) };
+    }
+    const e = Rechenkern.abrechnen(inhalt, hausId, jahr);
+    const codes = e.fehler.map((f) => f.code);
+    const gruppe = (liste) => !codes.some((c) => liste.includes(c));
+    const mieten = e.abrechnungen.map((a) => a.mietverhaeltnis);
+    const verschickt = mieten.filter((id) => (eintrag.abrechnungen ?? []).some((x) => x.mietverhaeltnis === id)).length;
+    const offen = verschickt < mieten.length;
+    return {
+      angelegt: true,
+      stammdaten: gruppe(["keine-wohnungen", "flaeche-ungueltig", "ueberschneidung", "datum-ungueltig", "ende-vor-beginn", "wohnung-ungueltig", "personen-fehlen"]),
+      kosten: (eintrag.kosten ?? []).length > 0 && gruppe(["betrag-ungueltig", "kosten-ungueltig", "schluessel-ungueltig", "verbrauch-ungueltig"]),
+      zaehler: gruppe(["ablesung-fehlt", "ablesung-ungueltig", "ablesung-doppelt", "zaehler-faellt"]),
+      zahlungen: gruppe(["gezahlt-fehlt", "gezahlt-ungueltig"]),
+      mieten: mieten.length,
+      verschickt,
+      frist: frist(jahr),
+      fristNah: offen && heute >= `${jahr + 1}-10-01` && heute <= frist(jahr),
+      fristVorbei: offen && heute > frist(jahr),
+    };
+  }
+
+  return Object.freeze({ uebernaechsterMonat, frist, angabenSetzen, blatt, fassungen, warnungen, verschicken, stand });
+})();
+// ==== ABRECHNUNG ENDE ====
+
 /* ---------- Oberfläche ----------
    Baut die Ansichten ausschließlich mit createElement und textContent.
    Alles, was Daten betrifft, läuft über Ablauf. */
@@ -2360,6 +2639,9 @@ const Oberflaeche = (() => {
     "zaehlerwechsel-dort": "An diesem Tag ist ein Zählerwechsel eingetragen.",
     "ablesung-vorhanden": "Für diesen Tag gibt es schon einen Zählerstand.",
     "kosten-fehlt": "Die Kostenposition gibt es nicht mehr.",
+    "unvollstaendig": "Die Abrechnung ist noch nicht vollständig.",
+    "keine-abrechnung": "Für dieses Mietverhältnis gibt es in diesem Jahr keine Abrechnung.",
+    "miete-hat-abrechnungen": "Für dieses Mietverhältnis wurden schon Abrechnungen verschickt. Es lässt sich deshalb nicht löschen.",
   });
 
   function meldungstext(fehler) {
@@ -2391,6 +2673,8 @@ const Oberflaeche = (() => {
   }
 
   function zeige(...inhalt) {
+    // Druckinhalt gehört zur vorigen Ansicht; beim Wechsel, auch beim Sperren, verschwindet er.
+    document.getElementById("druck").replaceChildren();
     speichernKnopf = null;
     beobachter?.disconnect();
     beobachter = naechsterBeobachter;
@@ -2637,11 +2921,13 @@ const Oberflaeche = (() => {
   /* ---------- Entsperrt: Rahmen und Navigation ---------- */
 
   const BEREICHE = Object.freeze([
+    { name: "uebersicht", titel: "Übersicht", symbol: "uebersicht" },
     { name: "haeuser", titel: "Häuser", symbol: "haus" },
     { name: "kosten", titel: "Kosten", symbol: "kosten" },
+    { name: "abrechnung", titel: "Abrechnung", symbol: "abrechnung" },
     { name: "einstellungen", titel: "Einstellungen", symbol: "zahnrad" },
   ]);
-  let ort = { bereich: "haeuser" };
+  let ort = { bereich: "uebersicht" };
 
   function speichernAnzeigen() {
     if (!speichernKnopf) return;
@@ -2707,7 +2993,7 @@ const Oberflaeche = (() => {
     }
     const entwurf = await entwurfAnbieten();
     if (entwurf) kaesten.push(entwurf);
-    ort = { bereich: "haeuser" };
+    ort = { bereich: "uebersicht" };
     zeigeOrt({ kaesten });
   }
 
@@ -2745,6 +3031,12 @@ const Oberflaeche = (() => {
 
   function ansichtFuer(o, hinweise) {
     if (o.bereich === "einstellungen") return ansichtEinstellungen(hinweise);
+    if (o.bereich === "uebersicht") return ansichtUebersicht(hinweise);
+    if (o.bereich === "abrechnung") {
+      if (o.miete) return ansichtBlatt(o.haus, o.jahr, o.miete, hinweise);
+      if (o.jahr) return ansichtAbrechnungJahr(o.haus, o.jahr, hinweise);
+      return ansichtAbrechnungStart(hinweise);
+    }
     if (o.bereich === "kosten") {
       if (o.neu === "kosten") return ansichtKostenPosition(o.haus, o.jahr, null);
       if (o.neu === "wechsel") return ansichtZaehlerwechsel(o.haus, o.jahr, o.wohnung, o.zaehler);
@@ -3375,6 +3667,313 @@ const Oberflaeche = (() => {
         feld("Endstand alter Zähler in m³", alt),
         feld("Anfangsstand neuer Zähler in m³", neu)),
       knopf("Zählerwechsel eintragen", { typ: "submit" })));
+  }
+
+  /* ---------- Abrechnungsblatt (Bildschirm und Druck) ---------- */
+
+  const heuteIso = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+
+  function monatText(iso) {
+    const [j, m] = iso.split("-").map(Number);
+    return new Date(Date.UTC(j, m - 1, 1)).toLocaleDateString("de-DE", { month: "long", year: "numeric", timeZone: "UTC" });
+  }
+
+  function gesamtText(g) {
+    if (!g) return "";
+    if (g.einheit === "flaeche") return `${Daten.zahlText(g.wert, 2)} m²`;
+    if (g.einheit === "einheiten") return g.wert === 1 ? "1 Einheit" : `${g.wert} Einheiten`;
+    if (g.einheit === "personentage") return `${Daten.zahlText(g.wert, 0)} Personentage`;
+    return Daten.verbrauchText(g.wert);
+  }
+
+  function anteilText(p) {
+    if (p.anteil === null) return "";
+    if (p.schluessel === "flaeche") return `${Daten.zahlText(p.anteil, 2)} m²`;
+    if (p.schluessel === "einheiten") return "1 Einheit";
+    if (p.schluessel === "personen") return `${Daten.zahlText(p.anteil, 0)} Personentage`;
+    return Daten.verbrauchText(p.anteil);
+  }
+
+  const zeitraumKurz = (von, bis) => `${Daten.datumText(von)} – ${Daten.datumText(bis)}`;
+
+  function ergebnisText(cent) {
+    if (cent > 0) return ["Nachzahlung", Daten.euroText(cent)];
+    if (cent < 0) return ["Guthaben", Daten.euroText(-cent)];
+    return ["Ausgeglichen", Daten.euroText(0)];
+  }
+
+  function zeilen(...texte) {
+    return texte.flat().filter(Boolean).flatMap((t, i) => (i ? [h("br"), t] : [t]));
+  }
+
+  /** Das Blatt aus reinen Daten (Abrechnung.blatt oder einer verschickten Fassung). */
+  function blattAnsicht(b) {
+    const zelle = (text, klasse) => h("td", { klasse }, text);
+    const kopf = (...t) => h("tr", {}, t.map((x, i) => h("th", { klasse: i > 0 ? "zahl" : null, scope: "col" }, x)));
+    const [ergebnisName, ergebnisBetrag] = ergebnisText(b.ergebnis);
+    const personen = b.personen
+      ? b.personen.map((p) => `${p.anzahl === 1 ? "1 Person" : `${p.anzahl} Personen`} (${zeitraumKurz(p.von, p.bis)})`).join(", ")
+      : null;
+    const v = b.vorauszahlung;
+    return h("section", { klasse: "blatt" },
+      h("div", { klasse: "blatt__kopf" },
+        h("p", { klasse: "blatt__absender" }, [b.vermieter.name, ...b.vermieter.anschrift].filter(Boolean).join(" · ")),
+        h("p", { klasse: "blatt__empfaenger" }, zeilen(b.empfaenger.name, b.empfaenger.anschrift)),
+        h("p", { klasse: "blatt__datum" }, [b.ort, Daten.datumText(b.datum)].filter(Boolean).join(", "))),
+      h("h1", { klasse: "blatt__titel" }, `Betriebskostenabrechnung ${b.jahr}`),
+      h("table", { klasse: "blatt__angaben" }, h("tbody", {},
+        h("tr", {}, h("th", { scope: "row" }, "Abrechnungszeitraum"), zelle(zeitraumKurz(b.zeitraum.von, b.zeitraum.bis))),
+        h("tr", {}, h("th", { scope: "row" }, "Ihr Nutzungszeitraum"),
+          zelle(`${zeitraumKurz(b.nutzung.von, b.nutzung.bis)} (${b.nutzung.tage} von ${b.nutzung.jahrTage} Tagen)`)),
+        h("tr", {}, h("th", { scope: "row" }, "Wohnung"),
+          zelle([b.wohnung.bezeichnung, `${Daten.zahlText(b.wohnung.flaeche, 2)} m²`, b.haus.anschrift[0]].filter(Boolean).join(", "))),
+        personen ? h("tr", {}, h("th", { scope: "row" }, "Personen"), zelle(personen)) : null)),
+      h("div", { klasse: "blatt__rollen" },
+        h("table", { klasse: "blatt__tabelle" },
+          h("thead", {}, kopf("Kostenart", "Gesamtkosten", "Verteilt nach", "Gesamt", "Ihr Anteil", "Zeitanteil", "Ihr Betrag")),
+          h("tbody", {}, b.posten.map((p) => h("tr", {},
+            zelle([p.art, p.teil].filter(Boolean).join(", ")),
+            zelle(Daten.euroText(p.gesamtkosten), "zahl"),
+            zelle(Daten.SCHLUESSEL_NAMEN[p.schluessel] ?? p.schluessel, "zahl"),
+            zelle(gesamtText(p.gesamt), "zahl"),
+            zelle(anteilText(p), "zahl"),
+            zelle(p.zeit ? `${p.zeit.tage}/${p.zeit.von} Tage` : "–", "zahl"),
+            zelle(p.betrag === null ? "fehlt" : Daten.euroText(p.betrag), "zahl")))))),
+      h("table", { klasse: "blatt__ergebnis" }, h("tbody", {},
+        h("tr", {}, h("th", { scope: "row" }, "Ihre Betriebskosten"), zelle(b.summe === null ? "fehlt" : Daten.euroText(b.summe), "zahl")),
+        h("tr", {}, h("th", { scope: "row" }, "abzüglich geleistete Vorauszahlungen"), zelle(b.gezahlt === null ? "fehlt" : `− ${Daten.euroText(b.gezahlt)}`, "zahl")),
+        b.ergebnis === null ? null : h("tr", { klasse: `blatt__summe${b.ergebnis > 0 ? " blatt__summe--nachzahlung" : ""}` },
+          h("th", { scope: "row" }, ergebnisName), zelle(ergebnisBetrag, "zahl")))),
+      b.ergebnis > 0 && b.zahlungshinweis ? h("p", {}, b.zahlungshinweis) : null,
+      b.zaehler.length ? [
+        h("h2", { klasse: "blatt__ueberschrift" }, "Zählerstände Ihrer Wohnung"),
+        h("table", { klasse: "blatt__tabelle" },
+          h("thead", {}, kopf("Zähler", "Anfangsstand", "Endstand", "Verbrauch")),
+          h("tbody", {}, b.zaehler.map((z) => [
+            h("tr", {}, zelle(z.zaehler),
+              zelle(`${Daten.datumText(b.nutzung.von)}: ${z.anfang === null ? "fehlt" : Daten.verbrauchText(z.anfang)}`, "zahl"),
+              zelle(`${Daten.datumText(b.nutzung.bis)}: ${z.ende === null ? "fehlt" : Daten.verbrauchText(z.ende)}`, "zahl"),
+              zelle(z.verbrauch === null ? "" : Daten.verbrauchText(z.verbrauch), "zahl")),
+            z.wechsel.map((x) => h("tr", {}, zelle(`Zählerwechsel ${Daten.datumText(x.grenze)}`),
+              zelle(`alter Zähler: ${Daten.verbrauchText(x.alt)}`, "zahl"), zelle(`neuer Zähler: ${Daten.verbrauchText(x.neu)}`, "zahl"), zelle(""))),
+          ])))] : null,
+      v && v.aendert ? [
+        h("h2", { klasse: "blatt__ueberschrift" }, "Anpassung der Vorauszahlung"),
+        h("p", {}, `Gemäß § 560 Abs. 4 BGB beträgt Ihre monatliche Vorauszahlung ab ${monatText(v.ab)} ${Daten.euroText(v.betrag)}`
+          + (v.bisher === null ? "." : ` (bisher ${Daten.euroText(v.bisher)}).`)
+          + (v.zuschlag > 0 && v.begruendung ? ` Darin berücksichtigt: ${v.begruendung}.` : "")),
+      ] : null,
+      h("p", {}, "Die Belege können Sie nach Absprache bei uns einsehen."),
+      h("p", { klasse: "blatt__gruss" }, zeilen("Mit freundlichen Grüßen", b.vermieter.name)));
+  }
+
+  function drucke(blaetter) {
+    document.getElementById("druck").replaceChildren(...blaetter.map(blattAnsicht));
+    window.print();
+  }
+
+  /* ---------- Übersicht ---------- */
+
+  function alleJahre(d) {
+    return [...new Set((d.jahre ?? []).map((j) => j.jahr))].sort((a, b) => b - a);
+  }
+
+  function ansichtUebersicht(hinweise) {
+    const d = ablauf.daten();
+    const haeuser = d.haeuser ?? [];
+    const jahre = alleJahre(d);
+    if (haeuser.length === 0 || jahre.length === 0) {
+      return bereichsSeite("Übersicht", {},
+        bannerOrt(hinweise),
+        absatz("So entsteht eine Abrechnung:"),
+        h("ol", { klasse: "schritte" },
+          h("li", {}, "Unter „Einstellungen“ die Vermieterangaben eintragen."),
+          h("li", {}, "Unter „Häuser“ die Häuser, Wohnungen und Mietverhältnisse anlegen."),
+          h("li", {}, "Unter „Kosten“ das Jahr anlegen und Kosten, Zählerstände und Zahlungen eintragen."),
+          h("li", {}, "Unter „Abrechnung“ jede Abrechnung prüfen, drucken und als verschickt markieren.")));
+    }
+    const jahr = ort.jahr && jahre.includes(ort.jahr) ? ort.jahr : jahre[0];
+    const wahl = h("select", { klasse: "eingabe", name: "uebersicht-jahr", "aria-label": "Jahr" }, jahre.map((j) => h("option", { value: String(j) }, String(j))));
+    wahl.value = String(jahr);
+    wahl.addEventListener("change", () => geheZu({ bereich: "uebersicht", jahr: Number(wahl.value) }));
+    const heute = heuteIso();
+    const punkt = (ok, text) => h("li", { klasse: ok ? "erledigt" : "offen" }, h("span", { "aria-hidden": "true" }, ok ? "✓" : "○"), " ", text, h("span", { klasse: "unsichtbar" }, ok ? " (erledigt)" : " (offen)"));
+    return bereichsSeite("Übersicht", {},
+      bannerOrt(hinweise),
+      gruppe(feld("Abrechnungsjahr", wahl)),
+      haeuser.map((hs) => {
+        const s = Abrechnung.stand(d, hs.id, jahr, { heute });
+        if (!s.angelegt) {
+          return h("section", { klasse: "karte" }, h("h2", { klasse: "karte__titel" }, hs.bezeichnung),
+            klein(`Für ${jahr} ist noch nichts angelegt.`),
+            knopf("Jahr anlegen", { art: "zweit", bei: () => zuKosten({ haus: hs.id }) }));
+        }
+        const fristText = `Muss bis ${Daten.datumText(s.frist)} bei den Mietern sein.`;
+        return h("section", { klasse: "karte" },
+          h("h2", { klasse: "karte__titel" }, hs.bezeichnung),
+          h("ul", { klasse: "pruefliste" },
+            punkt(s.stammdaten, "Wohnungen und Mietverhältnisse"),
+            punkt(s.kosten, "Kosten"),
+            punkt(s.zaehler, "Zählerstände"),
+            punkt(s.zahlungen, "Gezahlte Vorauszahlungen"),
+            punkt(s.mieten > 0 && s.verschickt === s.mieten, `Abrechnungen verschickt: ${s.verschickt} von ${s.mieten}`)),
+          s.fristVorbei
+            ? hinweisKasten("fehler", `Die Frist ist abgelaufen (${Daten.datumText(s.frist)}). Nachforderungen sind in der Regel ausgeschlossen; Guthaben bleiben geschuldet.`)
+            : s.fristNah ? hinweisKasten("warnung", fristText) : klein(fristText),
+          h("div", { klasse: "karte__aktionen" },
+            knopf("Kosten", { art: "zweit", bei: () => zuKosten({ haus: hs.id, jahr }) }),
+            knopf("Abrechnung", { art: "zweit", bei: () => geheZu({ bereich: "abrechnung", haus: hs.id, jahr }) })));
+      }));
+  }
+
+  /* ---------- Abrechnung ---------- */
+
+  function ansichtAbrechnungStart(hinweise) {
+    const d = ablauf.daten();
+    const zeilenListe = (d.haeuser ?? []).flatMap((hs) => Daten.jahreVon(d, hs.id).reverse().map((j) => listenZeile({
+      titel: `${hs.bezeichnung} · ${j}`,
+      unter: (() => {
+        const s = Abrechnung.stand(d, hs.id, j, { heute: heuteIso() });
+        return `${s.verschickt} von ${s.mieten} verschickt`;
+      })(),
+      bei: () => geheZu({ bereich: "abrechnung", haus: hs.id, jahr: j }),
+    })));
+    return bereichsSeite("Abrechnung", {},
+      bannerOrt(hinweise),
+      zeilenListe.length ? gruppe(zeilenListe) : absatz("Lege zuerst unter „Kosten“ ein Abrechnungsjahr an."));
+  }
+
+  function ansichtAbrechnungJahr(hausId, jahr, hinweise) {
+    const d = ablauf.daten();
+    const hs = Daten.haus(d, hausId);
+    const heute = heuteIso();
+    const e = Rechenkern.abrechnen(d, hausId, jahr);
+    const s = Abrechnung.stand(d, hausId, jahr, { heute });
+    const offen = offenePunkte(d, hausId, jahr).punkte;
+    const blaetter = e.abrechnungen.map((a) => {
+      const fassung = Abrechnung.fassungen(d, hausId, jahr, a.mietverhaeltnis).at(-1) ?? null;
+      return { a, fassung, blatt: Abrechnung.blatt(d, hausId, jahr, a.mietverhaeltnis, { heute }) };
+    });
+    const vollstaendige = blaetter.filter((x) => x.fassung || x.blatt.vollstaendig);
+    return bereichsSeite(`${hs.bezeichnung} · ${jahr}`, { zurueck: { text: "Abrechnung", bei: () => geheZu({ bereich: "abrechnung" }) } },
+      bannerOrt(hinweise),
+      offen.length
+        ? hinweisKasten("warnung", `Noch nicht vollständig: ${offen.length === 1 ? "1 Punkt ist" : `${offen.length} Punkte sind`} offen.`,
+          knopf("Zu den Kosten", { art: "zweit", bei: () => zuKosten({ haus: hausId, jahr }) }))
+        : null,
+      s.fristVorbei ? hinweisKasten("fehler", `Die Frist ist abgelaufen (${Daten.datumText(s.frist)}).`)
+        : klein(`Muss bis ${Daten.datumText(s.frist)} bei den Mietern sein.`),
+      abschnitt("Mietverhältnisse",
+        blaetter.length === 0 ? klein("In diesem Jahr gab es keine Mietverhältnisse.") : gruppe(blaetter.map(({ a, fassung, blatt: b }) => {
+          const [name, betrag] = b.ergebnis === null ? ["unvollständig", ""] : ergebnisText(b.ergebnis);
+          return listenZeile({
+            titel: b.empfaenger.name,
+            unter: `${b.wohnung.bezeichnung} · ${fassung ? `verschickt am ${Daten.datumText(fassung.verschickt)}` : "noch nicht verschickt"}`,
+            rechts: `${name} ${betrag}`.trim(),
+            bei: () => geheZu({ bereich: "abrechnung", haus: hausId, jahr, miete: a.mietverhaeltnis }),
+          });
+        })),
+        vollstaendige.length ? knopf("Alle drucken", { art: "zweit", bei: () => drucke(vollstaendige.map((x) => x.fassung ? x.fassung.blatt : x.blatt)) }) : null,
+        klein("Verschickte Abrechnungen werden so gedruckt, wie sie verschickt wurden.")),
+      e.positionen.length ? abschnitt("Vermieteranteil",
+        h("div", { klasse: "blatt__rollen" }, h("table", { klasse: "blatt__tabelle blatt__tabelle--bildschirm" },
+          h("thead", {}, h("tr", {}, ["Kostenart", "Betrag", "Mieter", "Leerstand", "Vermieter gesamt"].map((t, i) => h("th", { klasse: i ? "zahl" : null, scope: "col" }, t)))),
+          h("tbody", {}, e.positionen.map((p) => h("tr", {},
+            h("td", {}, [p.art, p.teil].filter(Boolean).join(", ")),
+            h("td", { klasse: "zahl" }, Number.isSafeInteger(p.betrag) ? Daten.euroText(p.betrag) : "fehlt"),
+            h("td", { klasse: "zahl" }, p.mieter === null ? "–" : Daten.euroText(p.mieter)),
+            h("td", { klasse: "zahl" }, p.leerstand === null ? "–" : Daten.euroText(p.leerstand)),
+            h("td", { klasse: "zahl" }, p.vermieter === null ? "–" : Daten.euroText(p.vermieter))))))),
+        klein("Was nicht auf die Mieter umgelegt wird: Leerstand, Differenz am Hauptzähler und Rundung. Steht auf keiner Abrechnung.")) : null);
+  }
+
+  function ansichtBlatt(hausId, jahr, mietId, hinweise) {
+    const d = ablauf.daten();
+    const heute = heuteIso();
+    const b = Abrechnung.blatt(d, hausId, jahr, mietId, { heute });
+    const fassungen = Abrechnung.fassungen(d, hausId, jahr, mietId);
+    const zurueck = () => geheZu({ bereich: "abrechnung", haus: hausId, jahr });
+    const angaben = (felder) => (inhalt) => Abrechnung.angabenSetzen(inhalt, hausId, jahr, mietId, felder);
+
+    const datum = datumEingabe({ name: "blatt-datum", wert: b.datum });
+    const einstellungen = [gruppe(liveFeld("Datum der Abrechnung", datum, (inhalt, v) => angaben({ datum: v || null })(inhalt), { ereignis: "change" }))];
+    datum.addEventListener("change", () => zeigeOrt());
+
+    if (b.vorauszahlung) {
+      const v = b.vorauszahlung;
+      const betrag = zahlEingabe({ name: "neue-vorauszahlung", wert: Daten.zahlText(v.betrag, 2) });
+      const ab = h("select", { klasse: "eingabe", name: "neue-vorauszahlung-ab" });
+      const start = Abrechnung.uebernaechsterMonat(b.datum);
+      const monate = [];
+      for (let i = -1; i < 6; i++) {
+        const [j, m] = start.split("-").map(Number);
+        monate.push(new Date(Date.UTC(j, m - 1 + i, 1)).toISOString().slice(0, 10));
+      }
+      if (!monate.includes(v.ab)) monate.unshift(v.ab);
+      for (const m of monate) ab.append(h("option", { value: m }, monatText(m)));
+      ab.value = v.ab;
+      const zuschlag = zahlEingabe({ name: "zuschlag", wert: v.zuschlag ? Daten.zahlText(v.zuschlag, 2) : "", placeholder: "0" });
+      const begruendung = eingabe({ name: "zuschlag-begruendung", autocomplete: "off", wert: v.begruendung });
+      const neu = () => zeigeOrt();
+      for (const [steuerung, felder] of [
+        [betrag, () => ({ betrag: betrag.value.trim() === "" ? null : zahlAus(betrag.value, 2, "betrag-ungueltig") })],
+        [ab, () => ({ ab: ab.value })],
+        [zuschlag, () => ({ zuschlag: zuschlag.value.trim() === "" ? 0 : zahlAus(zuschlag.value, 2, "betrag-ungueltig") })],
+        [begruendung, () => ({ begruendung: begruendung.value })],
+      ]) {
+        steuerung.addEventListener("change", () => {
+          try {
+            ablauf.aendern((inhalt) => Abrechnung.angabenSetzen(inhalt, hausId, jahr, mietId, felder()));
+            neu();
+          } catch (fehler) {
+            zeigeBanner(hinweisKasten("fehler", meldungstext(fehler)));
+          }
+        });
+      }
+      einstellungen.push(abschnitt("Neue Vorauszahlung",
+        gruppe(
+          feld("Monatlich in €", betrag, `Vorschlag: ${Daten.euroText(v.vorschlag)} (Kosten dieser Abrechnung auf zwölf Monate, aufgerundet). Leer lassen für den Vorschlag.`),
+          feld("Gilt ab", ab),
+          feld("Konkret absehbare Erhöhung im Jahr in €", zuschlag, "Nur mit Begründung, etwa eine angekündigte Gebührenerhöhung. Ein pauschaler Aufschlag ist nicht zulässig."),
+          feld("Begründung", begruendung)),
+        klein(v.aendert ? `Bisher ${v.bisher === null ? "keine" : Daten.euroText(v.bisher)}. Beim Verschicken wird die neue Vorauszahlung beim Mietverhältnis eingetragen.`
+          : "Die Vorauszahlung bleibt gleich; auf dem Blatt steht dazu nichts.")));
+    }
+
+    const verschickenKnopf = knopf(fassungen.length ? "Neue Fassung als verschickt markieren" : "Als verschickt markieren", {
+      art: "haupt",
+      bei: () => {
+        const w = Abrechnung.warnungen(ablauf.daten(), hausId, jahr, mietId, { heute });
+        if (w.hoeherNachFrist && !window.confirm("Die Frist ist abgelaufen, und diese Fassung fordert mehr als die vorige. Eine höhere Nachforderung ist in der Regel ausgeschlossen. Trotzdem als verschickt markieren?")) return;
+        if (w.ersteNachFrist && !window.confirm("Die Frist ist abgelaufen. Eine Nachzahlung kann in der Regel nicht mehr verlangt werden. Trotzdem als verschickt markieren?")) return;
+        if (!window.confirm(`Die Abrechnung mit Datum ${Daten.datumText(b.datum)} als verschickt markieren? Sie wird so festgehalten und ändert sich danach nicht mehr.`)) return;
+        try {
+          let fassung;
+          ablauf.aendern((inhalt) => { fassung = Abrechnung.verschicken(inhalt, hausId, jahr, mietId, { heute }); });
+          zeigeOrt({ info: `Fassung ${fassung} ist als verschickt markiert${b.vorauszahlung?.aendert ? `, die neue Vorauszahlung ab ${monatText(b.vorauszahlung.ab)} ist beim Mietverhältnis eingetragen` : ""}. Jetzt speichern.` });
+        } catch (fehler) {
+          zeigeBanner(hinweisKasten("fehler", meldungstext(fehler)));
+        }
+      },
+    });
+    verschickenKnopf.disabled = !b.vollstaendig;
+
+    return bereichsSeite(b.empfaenger.name, { zurueck: { text: String(jahr), bei: zurueck } },
+      bannerOrt(hinweise),
+      b.vollstaendig ? null : hinweisKasten("warnung", "Diese Abrechnung ist noch nicht vollständig. Was fehlt, steht unter „Kosten“.",
+        knopf("Zu den Kosten", { art: "zweit", bei: () => zuKosten({ haus: hausId, jahr }) })),
+      fassungen.length ? abschnitt("Verschickt", gruppe(fassungen.map((f) => h("div", { klasse: "zeile zeile--waagrecht" },
+        h("span", {}, `Fassung ${f.fassung}, verschickt am ${Daten.datumText(f.verschickt)}`),
+        knopf("Drucken", { art: "text", bei: () => drucke([f.blatt]) }))))) : null,
+      einstellungen,
+      abschnitt("Vorschau", h("div", { klasse: "blatt-rahmen" }, blattAnsicht(b))),
+      h("div", { klasse: "knopfreihe" },
+        knopf("Drucken", { art: "zweit", bei: () => drucke([b]) }),
+        verschickenKnopf),
+      klein("Ein als PDF gesicherter Ausdruck enthält die Daten unverschlüsselt. Bewahre ihn so auf wie die Papierabrechnung."));
   }
 
   /* ---------- Einstellungen ---------- */

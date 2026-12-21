@@ -411,6 +411,7 @@ kurze Zeichenketten und tragen keine Bedeutung.
         { "wohnung": "w3", "zaehler": "kaltwasser", "grenze": "2026-01-01", "stand": 560000 }
       ],
       "gezahlt": [{ "mietverhaeltnis": "m3", "betrag": 81067 }],
+      "angaben": [],
       "abrechnungen": []
     }
   ]
@@ -474,11 +475,30 @@ Anfangsstand des neuen Zählers (`alt`, `neu` statt `stand`).
 Mietverhältnis und Jahr. Vorbelegt mit dem Soll (Abschnitt 5.6) und
 änderbar.
 
+**Angaben:** Was vor dem Verschicken je Mietverhältnis festgelegt wird:
+
+```json
+{ "mietverhaeltnis": "m3", "datum": "2026-12-02",
+  "vorauszahlung": { "betrag": null, "ab": null, "zuschlag": 0, "begruendung": "" } }
+```
+
+`datum` ist das Datum der Abrechnung. `betrag` und `ab` überschreiben den
+Vorschlag (5.7); `null` heißt: Vorschlag verwenden. `zuschlag` ist eine konkret
+absehbare Erhöhung im Jahr, in Cent.
+
 **Abrechnungen:** Wird eine Abrechnung als verschickt markiert, speichert die
-App eine unveränderliche Kopie aller Eingaben und Ergebnisse dieser
-Abrechnung, mit Datum. Spätere Änderungen an Stammdaten ändern eine
-verschickte Abrechnung nicht. Eine Korrektur ist eine neue Fassung mit eigenem
-Datum.
+App eine unveränderliche Kopie des ganzen Blatts, also aller Angaben und
+Ergebnisse, die gedruckt werden:
+
+```json
+{ "mietverhaeltnis": "m3", "fassung": 1, "datum": "2026-12-02",
+  "verschickt": "2026-12-02", "blatt": { "…": "alles aus Abschnitt 6" } }
+```
+
+Spätere Änderungen an Stammdaten ändern eine verschickte Abrechnung nicht;
+gedruckt wird sie immer so, wie sie verschickt wurde. Eine Korrektur ist eine
+neue Fassung. Ein Mietverhältnis mit verschickten Abrechnungen und ein Jahr
+mit verschickten Abrechnungen lassen sich nicht löschen.
 
 ## 5. Rechenregeln
 
@@ -568,7 +588,12 @@ Vorschlag   = Jahreswert / 12, aufgerundet auf volle Euro
 Sicherheitsaufschlag wird nicht addiert. Konkret absehbare Änderungen, etwa
 eine angekündigte Gebührenerhöhung, lassen sich als Betrag mit Begründung
 hinzufügen. Der Vorschlag ist änderbar. Gilt ab: standardmäßig der
-übernächste Monat nach dem Datum der Abrechnung, änderbar.
+übernächste Monat nach dem Datum der Abrechnung, änderbar. Endet das
+Mietverhältnis vor diesem Monat, gibt es keinen Vorschlag.
+
+Beim Verschicken trägt die App die neue Vorauszahlung ab ihrem Monat beim
+Mietverhältnis ein, damit das Soll im nächsten Jahr stimmt. Ändert sich der
+Betrag nicht, steht auf dem Blatt nichts dazu.
 
 ### 5.8 Prüfungen vor dem Rechnen
 
@@ -645,7 +670,8 @@ Aufbau:
    Gesamtwert, Ihr Anteil, Zeitanteil, Betrag. Teile einer Kostenart stehen
    untereinander.
 4. **Ergebnis:** Summe, gezahlte Vorauszahlungen, Nachzahlung oder Guthaben,
-   deutlich hervorgehoben, darunter der Zahlungshinweis.
+   deutlich hervorgehoben, bei einer Nachzahlung darunter der
+   Zahlungshinweis.
 5. **Zählerstände** der Wohnung: Zähler, Anfangs- und Endstand, Verbrauch.
 6. **Anpassung der Vorauszahlung:** „Gemäß § 560 Abs. 4 BGB beträgt Ihre
    monatliche Vorauszahlung ab [Monat] [Betrag].“ Entfällt, wenn sich nichts
@@ -655,8 +681,9 @@ Aufbau:
 Nicht auf dem Ausdruck: Vermieteranteil, Angaben zu anderen Mietern außer den
 Gesamtwerten der Schlüssel.
 
-Ein PDF entsteht über „Drucken“ und „Als PDF sichern“. Es enthält Klartext; die
-App weist beim Drucken einmal darauf hin.
+Ein PDF entsteht über „Drucken“ und „Als PDF sichern“. Es enthält Klartext;
+ein Hinweis neben dem Druckknopf sagt das. Auf dem Bildschirm zeigt die App
+das Blatt als Vorschau in Papierbreite, auf dem iPhone seitlich verschiebbar.
 
 ## 7. Die Oberfläche
 
@@ -673,11 +700,13 @@ Breite):** Seitenleiste links, Werkzeugleiste oben.
 ### Bereiche
 
 1. **Übersicht** (Start): Jahr wählen. Je Haus eine Karte mit dem Stand der
-   Arbeit als abhakbare Schritte (Mieter geprüft, Kosten vollständig,
-   Zählerstände vollständig, Zahlungen bestätigt, Abrechnungen verschickt)
-   und der Frist: „Muss bis 31.12.2026 bei den Mietern sein“. Ab 1. Oktober
-   des Folgejahres ist die Frist hervorgehoben, wenn noch nicht alle
-   Abrechnungen verschickt sind.
+   Arbeit als abhakbare Schritte, abgeleitet aus den Prüfungen des
+   Rechenkerns (Wohnungen und Mietverhältnisse, Kosten, Zählerstände,
+   gezahlte Vorauszahlungen, Abrechnungen verschickt) und der Frist: „Muss bis
+   31.12.2026 bei den Mietern sein“. Ab 1. Oktober des Folgejahres ist die
+   Frist hervorgehoben, wenn noch nicht alle Abrechnungen verschickt sind,
+   nach Ablauf rot. Ohne Häuser oder Jahre erklärt sie die Schritte bis zur
+   ersten Abrechnung.
 2. **Häuser:** Haus, darin Wohnungen mit Fläche, darin Mietverhältnisse mit
    Name, Zeitraum, Personen und Vorauszahlung. Einzug und Auszug als eigene
    Aktionen.
@@ -788,6 +817,18 @@ außerhalb des Browsers prüfen.
   Stand zum Jahresbeginn wird im Vorjahr geändert statt verdoppelt
 - Zählerwechsel, gezahlte Vorauszahlungen, Soll im Jahr
 - ein vollständig erfasstes Jahr rechnet ohne Fehler
+
+**Abrechnung:**
+
+- das Blatt für das Beispiel aus 5.9 vollständig: Kopf, Nutzungszeitraum,
+  Personen, Beträge, Zählerstände, neue Vorauszahlung
+- Zählerwechsel, neue Anschrift nach Auszug, Auszug vor der neuen
+  Vorauszahlung, eigene Angaben zu Datum, Betrag, Monat und Zuschlag
+- unvollständige Abrechnung lässt sich nicht verschicken
+- verschickte Fassung bleibt unverändert; zweite Fassung; neue Vorauszahlung
+  beim Mietverhältnis eingetragen und nicht verdoppelt
+- Warnungen bei Fristablauf und höherer Nachforderung
+- Stand für die Übersicht, Frist naht und Frist vorbei
 
 **Verbindung und Ablauf** (gegen ein nachgebautes GitHub, ohne Netz):
 
