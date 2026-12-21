@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Nz6ii4BWqDV/fiyRF08ra2ybM93E8iClQGMJKa//2b8='; style-src 'sha256-8jC3MsIZai0CSBcLCgcRNu+n/v36P93e/tOE4W7m1kE='; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8n1OJUN1oqomJnumvfMQ7zL291jQJPO7/q0AEMRgakw='; style-src 'sha256-Orqw7/sbf0tiSYH3TVEiCbiaH65vQEQECy0GOQ7iUhU='; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -219,6 +219,121 @@ a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 }
 .speichern-knopf[hidden] { display: none; }
 
+/* ---------- Rahmen und Navigation ---------- */
+
+.kopf__links { flex: 1; min-width: 0; }
+.kopf__titel { flex: 2; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kopf__aktionen { flex: 1; justify-content: flex-end; }
+.kopf__zurueck {
+  min-height: 44px;
+  padding: 0 4px 0 0;
+  border: 0;
+  background: transparent;
+  color: var(--tinte);
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.navigation {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  justify-content: space-around;
+  padding: 4px calc(var(--rechts) + 8px) calc(var(--unten) + 4px) calc(var(--links) + 8px);
+  background: var(--leiste);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-top: 0.5px solid var(--linie);
+}
+.navigation__punkt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 64px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--tinte-2);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.navigation__punkt[aria-current="page"] { color: var(--tinte); font-weight: 600; }
+.navigation__symbol { width: 26px; height: 26px; }
+.navigation__symbol svg { width: 100%; height: 100%; }
+
+.rahmen__inhalt { padding-bottom: calc(var(--unten) + 60px); }
+.rahmen ~ .speichern-knopf { bottom: calc(var(--unten) + 72px); z-index: 5; }
+
+/* ---------- Listen ---------- */
+
+.listenzeile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--tinte);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.listenzeile + .listenzeile { border-top: 0.5px solid var(--linie); }
+.listenzeile:active { background: var(--fuellung); }
+.listenzeile__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.listenzeile__unter, .listenzeile__rechts { font-size: var(--text-klein); color: var(--tinte-2); }
+.listenzeile__pfeil { color: var(--tinte-2); font-size: 22px; line-height: 1; }
+
+.zeile--waagrecht { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+.zeile__wert { color: var(--tinte-2); margin-left: auto; }
+.zeile--waagrecht .knopf--gefahr-text { min-height: 32px; }
+
+.feld__fehler { font-size: 13px; color: var(--rot); }
+.feld__fehler:empty { display: none; }
+.eingabe[aria-invalid="true"] { color: var(--rot); }
+
+.feld--schalter__zeile { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.feld--schalter__name { font-size: var(--text); color: var(--tinte); }
+.schalter {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 51px;
+  height: 31px;
+  margin: 0;
+  border-radius: 16px;
+  background: var(--fuellung);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.schalter::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s;
+}
+.schalter:checked { background: #34c759; }
+.schalter:checked::after { transform: translateX(20px); }
+
 /* ---------- Meldungen ---------- */
 
 .meldung { margin: 0 4px 12px; color: var(--rot); font-size: var(--text-klein); }
@@ -310,12 +425,46 @@ a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
   .formular > .knopf--haupt { min-width: 12rem; }
   .sperre__inhalt .knopf--haupt { width: 100%; }
   .speichern-knopf { left: auto; right: calc(var(--rechts) + var(--rand)); transform: none; width: auto; min-width: 10rem; }
+  .navigation {
+    top: 0;
+    right: auto;
+    width: 220px;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 2px;
+    padding: calc(var(--oben) + 52px) 10px 10px calc(var(--links) + 10px);
+    border-top: 0;
+    border-right: 0.5px solid var(--linie);
+  }
+  .navigation__punkt {
+    flex-direction: row;
+    gap: 10px;
+    min-height: 32px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: var(--text);
+    color: var(--tinte);
+  }
+  .navigation__punkt[aria-current="page"] { background: var(--fuellung); font-weight: 400; }
+  .navigation__symbol { width: 18px; height: 18px; color: var(--tinte-2); }
+  .rahmen__inhalt { margin-left: 220px; padding-bottom: 40px; }
+  .rahmen ~ .speichern-knopf { bottom: calc(var(--unten) + 20px); }
 }
 </style>
 </head>
 <body>
 <main id="app" class="app"></main>
 <div id="druck" class="druck"></div>
+<template id="symbol-haus">
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path fill="currentColor" d="M11.3 2.3a1 1 0 0 1 1.4 0l9 8.5a1 1 0 0 1-1.4 1.4L20 11.9V20a2 2 0 0 1-2 2h-3.5a1 1 0 0 1-1-1v-5h-3v5a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2v-8.1l-.3.3a1 1 0 1 1-1.4-1.4l9-8.5Z"/>
+  </svg>
+</template>
+<template id="symbol-zahnrad">
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path fill="currentColor" d="M10.3 2h3.4l.5 2.6c.6.2 1.2.5 1.7.9l2.5-.9 1.7 2.9-2 1.7c.1.6.1 1.2 0 1.8l2 1.7-1.7 2.9-2.5-.9c-.5.4-1.1.7-1.7.9l-.5 2.6h-3.4l-.5-2.6c-.6-.2-1.2-.5-1.7-.9l-2.5.9-1.7-2.9 2-1.7a6 6 0 0 1 0-1.8l-2-1.7 1.7-2.9 2.5.9c.5-.4 1.1-.7 1.7-.9L10.3 2ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z" transform="translate(0 1.5)"/>
+  </svg>
+</template>
 <template id="symbol-schloss">
   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
     <path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 5a3 3 0 1 1 6 0v3H9V7Zm3 6.5a1.5 1.5 0 0 1 .75 2.8V18a.75.75 0 0 1-1.5 0v-1.7A1.5 1.5 0 0 1 12 13.5Z"/>
@@ -1624,6 +1773,287 @@ const Ablauf = (() => {
 })();
 // ==== ABLAUF ENDE ====
 
+// ==== DATEN ANFANG ====
+/* Stammdaten ändern: Häuser, Wohnungen, Mietverhältnisse (SPEC 4), dazu
+   Zahlen lesen und schreiben im deutschen Format. Ohne Zugriff auf die
+   Seite. Jede Funktion prüft ihre Eingaben und wirft bei Fehlern einen
+   DatenFehler mit Code; der Inhalt bleibt dann unverändert. */
+const Daten = (() => {
+  class DatenFehler extends Error {
+    constructor(code) {
+      super(code);
+      this.name = "DatenFehler";
+      this.code = code;
+    }
+  }
+  const fehler = (code) => new DatenFehler(code);
+  const istText = (x) => typeof x === "string" && x.trim() !== "";
+  const istZahl = (x, min = 0) => Number.isSafeInteger(x) && x >= min;
+
+  function neueId() {
+    return [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  /* ---------- Zahlen ---------- */
+
+  /**
+   * Liest eine Dezimalzahl im deutschen Format und gibt sie als ganze Zahl in
+   * Einheiten von 10^-stellen zurück ("65,12" mit 2 Stellen → 6512).
+   * Komma ist das Dezimalzeichen, Punkte trennen Tausender. Ohne Komma gilt
+   * ein Punkt nur dann als Tausendertrenner, wenn genau drei Ziffern folgen.
+   * Mehr Nachkommastellen als erlaubt ergeben null; gerundet wird nie.
+   */
+  function dezimalLesen(eingabe, stellen) {
+    let text = String(eingabe ?? "").trim().replace(/\s/g, "").replace(/[€]|m²|m³/g, "");
+    if (text === "") return null;
+    if (text.includes(",")) {
+      if ((text.match(/,/g) ?? []).length > 1) return null;
+      const [ganz, teil] = text.split(",");
+      if (ganz.includes(".") && !/^\d{1,3}(\.\d{3})+$/.test(ganz)) return null;
+      text = `${ganz.replace(/\./g, "")}.${teil}`;
+    } else if (/^\d{1,3}(\.\d{3})+$/.test(text)) {
+      text = text.replace(/\./g, "");
+    }
+    const m = text.match(/^(\d+)(?:\.(\d*))?$/);
+    if (!m) return null;
+    const nachkomma = m[2] ?? "";
+    if (nachkomma.length > stellen) return null;
+    const wert = Number(m[1] + nachkomma.padEnd(stellen, "0"));
+    return Number.isSafeInteger(wert) ? wert : null;
+  }
+
+  function zahlText(wert, stellen, { mindestStellen = stellen } = {}) {
+    if (!Number.isSafeInteger(wert)) return "";
+    const negativ = wert < 0;
+    const roh = String(Math.abs(wert)).padStart(stellen + 1, "0");
+    const ganz = roh.slice(0, roh.length - stellen).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    let teil = stellen ? roh.slice(roh.length - stellen) : "";
+    while (teil.length > mindestStellen && teil.endsWith("0")) teil = teil.slice(0, -1);
+    return `${negativ ? "−" : ""}${ganz}${teil ? `,${teil}` : ""}`;
+  }
+
+  const euroText = (cent) => `${zahlText(cent, 2)} €`;
+  const flaecheText = (hundertstel) => `${zahlText(hundertstel, 2, { mindestStellen: 0 })} m²`;
+  const verbrauchText = (liter) => `${zahlText(liter, 3)} m³`;
+
+  function datumText(iso) {
+    const m = typeof iso === "string" && iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? `${m[3]}.${m[2]}.${m[1]}` : "";
+  }
+
+  const istDatum = (iso) => Rechenkern.tagNummer(iso) !== null;
+
+  /* ---------- Suchen ---------- */
+
+  function haus(inhalt, id) {
+    const h = (inhalt.haeuser ?? []).find((x) => x.id === id);
+    if (!h) throw fehler("haus-fehlt");
+    return h;
+  }
+
+  function wohnungMitHaus(inhalt, wohnungId) {
+    for (const h of inhalt.haeuser ?? []) {
+      const w = (h.wohnungen ?? []).find((x) => x.id === wohnungId);
+      if (w) return { haus: h, wohnung: w };
+    }
+    throw fehler("wohnung-fehlt");
+  }
+
+  function miete(inhalt, id) {
+    const m = (inhalt.mietverhaeltnisse ?? []).find((x) => x.id === id);
+    if (!m) throw fehler("miete-fehlt");
+    return m;
+  }
+
+  /** Mietverhältnisse einer Wohnung, nach Beginn geordnet. */
+  function mietenVon(inhalt, wohnungId) {
+    return (inhalt.mietverhaeltnisse ?? []).filter((m) => m.wohnung === wohnungId)
+      .sort((a, b) => a.beginn.localeCompare(b.beginn));
+  }
+
+  /** Mietverhältnis, das am Tag `iso` läuft, sonst null. */
+  function mieteAm(inhalt, wohnungId, iso) {
+    return mietenVon(inhalt, wohnungId).find((m) => m.beginn <= iso && (m.ende === null || m.ende >= iso)) ?? null;
+  }
+
+  /** Prüft, dass [beginn, ende] sich mit keinem anderen Mietverhältnis der Wohnung überschneidet. */
+  function pruefeZeitraum(inhalt, wohnungId, beginn, ende, ausser = null) {
+    if (!istDatum(beginn)) throw fehler("datum-ungueltig");
+    if (ende !== null && (!istDatum(ende) || ende < beginn)) throw fehler("ende-vor-beginn");
+    for (const m of mietenVon(inhalt, wohnungId)) {
+      if (m.id === ausser) continue;
+      const vorher = m.ende !== null && m.ende < beginn;
+      const nachher = ende !== null && ende < m.beginn;
+      if (!vorher && !nachher) throw fehler("ueberschneidung");
+    }
+  }
+
+  /* ---------- Häuser ---------- */
+
+  function anschriftLesen(zeilen) {
+    return (Array.isArray(zeilen) ? zeilen : []).map((z) => String(z ?? "").trim()).filter(Boolean).slice(0, 3);
+  }
+
+  function hausAnlegen(inhalt, { bezeichnung, anschrift = [], personenErfassen = false }) {
+    if (!istText(bezeichnung)) throw fehler("bezeichnung-fehlt");
+    const neu = { id: neueId(), bezeichnung: bezeichnung.trim(), anschrift: anschriftLesen(anschrift), personenErfassen: personenErfassen === true, wohnungen: [] };
+    inhalt.haeuser = [...(inhalt.haeuser ?? []), neu];
+    return neu.id;
+  }
+
+  function hausAendern(inhalt, id, { bezeichnung, anschrift, personenErfassen }) {
+    const h = haus(inhalt, id);
+    if (bezeichnung !== undefined && !istText(bezeichnung)) throw fehler("bezeichnung-fehlt");
+    if (bezeichnung !== undefined) h.bezeichnung = bezeichnung.trim();
+    if (anschrift !== undefined) h.anschrift = anschriftLesen(anschrift);
+    if (personenErfassen !== undefined) h.personenErfassen = personenErfassen === true;
+  }
+
+  function hausLoeschen(inhalt, id) {
+    const h = haus(inhalt, id);
+    if ((h.wohnungen ?? []).length > 0) throw fehler("haus-hat-wohnungen");
+    if ((inhalt.jahre ?? []).some((j) => j.haus === id)) throw fehler("haus-hat-jahre");
+    inhalt.haeuser = inhalt.haeuser.filter((x) => x.id !== id);
+  }
+
+  /* ---------- Wohnungen ---------- */
+
+  function wohnungAnlegen(inhalt, hausId, { bezeichnung, flaeche }) {
+    const h = haus(inhalt, hausId);
+    if (!istText(bezeichnung)) throw fehler("bezeichnung-fehlt");
+    if (!istZahl(flaeche, 1)) throw fehler("flaeche-ungueltig");
+    const neu = { id: neueId(), bezeichnung: bezeichnung.trim(), flaeche };
+    h.wohnungen = [...(h.wohnungen ?? []), neu];
+    return neu.id;
+  }
+
+  function wohnungAendern(inhalt, wohnungId, { bezeichnung, flaeche }) {
+    const { wohnung } = wohnungMitHaus(inhalt, wohnungId);
+    if (bezeichnung !== undefined && !istText(bezeichnung)) throw fehler("bezeichnung-fehlt");
+    if (flaeche !== undefined && !istZahl(flaeche, 1)) throw fehler("flaeche-ungueltig");
+    if (bezeichnung !== undefined) wohnung.bezeichnung = bezeichnung.trim();
+    if (flaeche !== undefined) wohnung.flaeche = flaeche;
+  }
+
+  function wohnungLoeschen(inhalt, wohnungId) {
+    const { haus: h } = wohnungMitHaus(inhalt, wohnungId);
+    if (mietenVon(inhalt, wohnungId).length > 0) throw fehler("wohnung-hat-mieter");
+    const ablesungen = (inhalt.jahre ?? []).some((j) => (j.ablesungen ?? []).some((a) => a.wohnung === wohnungId));
+    if (ablesungen) throw fehler("wohnung-hat-ablesungen");
+    h.wohnungen = h.wohnungen.filter((w) => w.id !== wohnungId);
+  }
+
+  /* ---------- Mietverhältnisse ---------- */
+
+  /** Neues Mietverhältnis. Mit `ende` lässt sich auch ein früheres nachtragen. */
+  function einzug(inhalt, wohnungId, { name, beginn, ende = null, personen = null, monatlich }) {
+    const { haus: h } = wohnungMitHaus(inhalt, wohnungId);
+    if (!istText(name)) throw fehler("name-fehlt");
+    pruefeZeitraum(inhalt, wohnungId, beginn, ende);
+    if (h.personenErfassen && !istZahl(personen)) throw fehler("personen-ungueltig");
+    if (!istZahl(monatlich)) throw fehler("betrag-ungueltig");
+    const neu = {
+      id: neueId(),
+      wohnung: wohnungId,
+      name: name.trim(),
+      beginn,
+      ende,
+      anschriftNachAuszug: null,
+      personen: h.personenErfassen ? [{ ab: beginn, anzahl: personen }] : [],
+      vorauszahlung: [{ ab: beginn, monatlich }],
+    };
+    inhalt.mietverhaeltnisse = [...(inhalt.mietverhaeltnisse ?? []), neu];
+    return neu.id;
+  }
+
+  function auszug(inhalt, mietId, ende) {
+    const m = miete(inhalt, mietId);
+    pruefeZeitraum(inhalt, m.wohnung, m.beginn, ende, m.id);
+    m.ende = ende;
+  }
+
+  /** Auszug zurücknehmen, etwa nach einem Tippfehler. */
+  function auszugZuruecknehmen(inhalt, mietId) {
+    const m = miete(inhalt, mietId);
+    pruefeZeitraum(inhalt, m.wohnung, m.beginn, null, m.id);
+    m.ende = null;
+    m.anschriftNachAuszug = null;
+  }
+
+  function mieteAendern(inhalt, mietId, { name, beginn, anschriftNachAuszug }) {
+    const m = miete(inhalt, mietId);
+    if (name !== undefined && !istText(name)) throw fehler("name-fehlt");
+    if (beginn !== undefined && beginn !== m.beginn) {
+      pruefeZeitraum(inhalt, m.wohnung, beginn, m.ende, m.id);
+      // Spätere Änderungen dürfen nicht vor dem neuen Beginn liegen.
+      for (const liste of [m.personen ?? [], m.vorauszahlung ?? []]) {
+        if (liste.some((s, i) => i > 0 && s.ab <= beginn)) throw fehler("aenderung-vor-beginn");
+      }
+      for (const liste of [m.personen ?? [], m.vorauszahlung ?? []]) {
+        const erste = [...liste].sort((a, b) => a.ab.localeCompare(b.ab))[0];
+        if (erste) erste.ab = beginn;
+      }
+      m.beginn = beginn;
+    }
+    if (name !== undefined) m.name = name.trim();
+    if (anschriftNachAuszug !== undefined) {
+      const zeilen = anschriftLesen(anschriftNachAuszug);
+      m.anschriftNachAuszug = zeilen.length ? zeilen : null;
+    }
+  }
+
+  function mieteLoeschen(inhalt, mietId) {
+    miete(inhalt, mietId);
+    inhalt.mietverhaeltnisse = inhalt.mietverhaeltnisse.filter((m) => m.id !== mietId);
+    for (const j of inhalt.jahre ?? []) {
+      if (Array.isArray(j.gezahlt)) j.gezahlt = j.gezahlt.filter((g) => g.mietverhaeltnis !== mietId);
+    }
+  }
+
+  /** Setzt eine Stufe in einer Änderungsliste (Personen oder Vorauszahlung). */
+  function stufeSetzen(inhalt, mietId, feldListe, feldWert, ab, wert) {
+    const m = miete(inhalt, mietId);
+    if (!istDatum(ab)) throw fehler("datum-ungueltig");
+    if (ab < m.beginn || (m.ende !== null && ab > m.ende)) throw fehler("ausserhalb-mietzeit");
+    if (!istZahl(wert)) throw fehler(feldWert === "anzahl" ? "personen-ungueltig" : "betrag-ungueltig");
+    const liste = (m[feldListe] ?? []).filter((s) => s.ab !== ab);
+    liste.push({ ab, [feldWert]: wert });
+    liste.sort((a, b) => a.ab.localeCompare(b.ab));
+    m[feldListe] = liste;
+  }
+
+  function stufeEntfernen(inhalt, mietId, feldListe, ab) {
+    const m = miete(inhalt, mietId);
+    if (ab === m.beginn) throw fehler("erste-stufe");
+    m[feldListe] = (m[feldListe] ?? []).filter((s) => s.ab !== ab);
+  }
+
+  const personenSetzen = (inhalt, id, ab, anzahl) => stufeSetzen(inhalt, id, "personen", "anzahl", ab, anzahl);
+  const personenEntfernen = (inhalt, id, ab) => stufeEntfernen(inhalt, id, "personen", ab);
+  const vorauszahlungSetzen = (inhalt, id, ab, monatlich) => stufeSetzen(inhalt, id, "vorauszahlung", "monatlich", ab, monatlich);
+  const vorauszahlungEntfernen = (inhalt, id, ab) => stufeEntfernen(inhalt, id, "vorauszahlung", ab);
+
+  /** Wert einer Änderungsliste am Tag `iso`. */
+  function stufeAm(liste, feld, iso) {
+    let wert = null;
+    for (const s of [...(liste ?? [])].sort((a, b) => a.ab.localeCompare(b.ab))) {
+      if (s.ab <= iso) wert = s[feld];
+    }
+    return wert;
+  }
+
+  return Object.freeze({
+    DatenFehler, neueId,
+    dezimalLesen, zahlText, euroText, flaecheText, verbrauchText, datumText,
+    haus, wohnungMitHaus, miete, mietenVon, mieteAm, stufeAm,
+    hausAnlegen, hausAendern, hausLoeschen,
+    wohnungAnlegen, wohnungAendern, wohnungLoeschen,
+    einzug, auszug, auszugZuruecknehmen, mieteAendern, mieteLoeschen,
+    personenSetzen, personenEntfernen, vorauszahlungSetzen, vorauszahlungEntfernen,
+  });
+})();
+// ==== DATEN ENDE ====
+
 /* ---------- Oberfläche ----------
    Baut die Ansichten ausschließlich mit createElement und textContent.
    Alles, was Daten betrifft, läuft über Ablauf. */
@@ -1657,6 +2087,24 @@ const Oberflaeche = (() => {
     "anderer-schluessel": "Der Tresor wurde auf einem anderen Gerät neu verschlüsselt. Entsperre die App neu.",
     "speicher": "Dieser Browser erlaubt der App nicht, etwas auf dem Gerät abzulegen. Öffne sie nicht in einem privaten Fenster.",
     "gesperrt": "Die App ist gesperrt.",
+    "bezeichnung-fehlt": "Bitte eine Bezeichnung eingeben.",
+    "flaeche-ungueltig": "Bitte die Wohnfläche in m² eingeben, größer als 0, z. B. 65,5.",
+    "name-fehlt": "Bitte einen Namen eingeben.",
+    "datum-ungueltig": "Bitte ein gültiges Datum wählen.",
+    "ende-vor-beginn": "Das Ende liegt vor dem Beginn.",
+    "ueberschneidung": "In diesem Zeitraum wohnt laut den Daten schon jemand in der Wohnung.",
+    "personen-ungueltig": "Bitte die Zahl der Personen als ganze Zahl eingeben.",
+    "betrag-ungueltig": "Bitte einen Betrag in Euro eingeben, z. B. 95 oder 95,50.",
+    "ausserhalb-mietzeit": "Das Datum liegt außerhalb der Mietzeit.",
+    "erste-stufe": "Der Wert ab Mietbeginn lässt sich nur ändern, nicht entfernen.",
+    "aenderung-vor-beginn": "Es gibt spätere Änderungen, die vor dem neuen Einzugsdatum lägen. Entferne sie zuerst.",
+    "haus-hat-wohnungen": "Das Haus hat noch Wohnungen. Lösche zuerst die Wohnungen.",
+    "haus-hat-jahre": "Für das Haus gibt es schon Abrechnungsjahre. Es lässt sich deshalb nicht löschen.",
+    "wohnung-hat-mieter": "Die Wohnung hat noch Mietverhältnisse. Lösche zuerst die Mietverhältnisse.",
+    "wohnung-hat-ablesungen": "Für die Wohnung gibt es Zählerstände. Sie lässt sich deshalb nicht löschen.",
+    "haus-fehlt": "Das Haus gibt es nicht mehr.",
+    "wohnung-fehlt": "Die Wohnung gibt es nicht mehr.",
+    "miete-fehlt": "Das Mietverhältnis gibt es nicht mehr.",
   });
 
   function meldungstext(fehler) {
@@ -1698,8 +2146,10 @@ const Oberflaeche = (() => {
   }
 
   /** Seite mit großem Titel; die Kopfleiste zeigt den Titel klein, sobald der große verschwindet. */
-  function seite(titel, { aktionen = [], klein = false } = {}, ...inhalt) {
+  function seite(titel, { aktionen = [], klein = false, zurueck = null } = {}, ...inhalt) {
     const kopf = h("header", { klasse: "kopf" },
+      h("div", { klasse: "kopf__links" },
+        zurueck ? h("button", { klasse: "kopf__zurueck", type: "button", beiClick: zurueck.bei }, `‹ ${zurueck.text}`) : null),
       h("span", { klasse: "kopf__titel", "aria-hidden": "true" }, titel),
       h("div", { klasse: "kopf__aktionen" }, aktionen));
     const gross = h("h1", { klasse: "titel" }, titel);
@@ -1929,15 +2379,31 @@ const Oberflaeche = (() => {
         knopf("Gerät neu einrichten", { art: "text", bei: neuEinrichten }))));
   }
 
-  /* ---------- Entsperrt ---------- */
+  /* ---------- Entsperrt: Rahmen und Navigation ---------- */
+
+  const BEREICHE = Object.freeze([
+    { name: "haeuser", titel: "Häuser", symbol: "haus" },
+    { name: "einstellungen", titel: "Einstellungen", symbol: "zahnrad" },
+  ]);
+  let ort = { bereich: "haeuser" };
 
   function speichernAnzeigen() {
     if (!speichernKnopf) return;
     speichernKnopf.hidden = !ablauf.geaendert();
   }
 
+  function zeigeBanner(...kaesten) {
+    const stelle = document.getElementById("banner");
+    if (stelle) stelle.replaceChildren(...kaesten);
+  }
+
+  function fehlerAnzeigen(fehler) {
+    if (ablauf.status() !== "entsperrt") { zeigeSperre(meldungstext(fehler)); return; }
+    zeigeBanner(hinweisKasten("fehler", meldungstext(fehler)));
+  }
+
   async function speichern(ueberschreiben = false) {
-    const leiste = document.getElementById("banner");
+    if (!speichernKnopf) return;
     try {
       speichernKnopf.disabled = true;
       await ablauf.speichern({ ueberschreiben });
@@ -1947,7 +2413,7 @@ const Oberflaeche = (() => {
         zeigeBanner(hinweisKasten("warnung",
           `${TEXTE.konflikt} Neu laden holt deren Stand und verwirft deine Änderungen. Überschreiben ersetzt deren Stand durch deinen.`,
           knopf("Neu laden", { art: "zweit", bei: async () => {
-            try { await ablauf.neuLaden(); zeigeArbeit({}, "Der aktuelle Stand ist geladen."); } catch (e) { fehlerAnzeigen(e); }
+            try { await ablauf.neuLaden(); zeigeOrt({ info: "Der aktuelle Stand ist geladen." }); } catch (e) { fehlerAnzeigen(e); }
           } }),
           knopf("Überschreiben", { art: "gefahr", bei: () => speichern(true) })));
       } else {
@@ -1956,18 +2422,8 @@ const Oberflaeche = (() => {
     } finally {
       if (speichernKnopf) speichernKnopf.disabled = false;
       speichernAnzeigen();
-      if (leiste) leiste.scrollIntoView({ block: "nearest" });
+      document.getElementById("banner")?.scrollIntoView({ block: "nearest" });
     }
-  }
-
-  function zeigeBanner(...kaesten) {
-    const ort = document.getElementById("banner");
-    if (ort) ort.replaceChildren(...kaesten);
-  }
-
-  function fehlerAnzeigen(fehler) {
-    if (ablauf.status() !== "entsperrt") { zeigeSperre(meldungstext(fehler)); return; }
-    zeigeBanner(hinweisKasten("fehler", meldungstext(fehler)));
   }
 
   async function sperren(info) {
@@ -1982,9 +2438,411 @@ const Oberflaeche = (() => {
       ? "Beim automatischen Sperren gab es ungespeicherte Änderungen. Sie beruhen auf einem älteren Stand: Übernommen und gespeichert ersetzen sie Änderungen von einem anderen Gerät."
       : "Beim automatischen Sperren gab es ungespeicherte Änderungen.";
     return hinweisKasten("warnung", text,
-      knopf("Übernehmen", { art: "zweit", bei: async () => { await ablauf.entwurfUebernehmen(); zeigeArbeit({}, "Die Änderungen sind übernommen, aber noch nicht gespeichert."); } }),
-      knopf("Verwerfen", { art: "text", bei: () => { ablauf.entwurfVerwerfen(); zeigeArbeit({}); } }));
+      knopf("Übernehmen", { art: "zweit", bei: async () => { await ablauf.entwurfUebernehmen(); zeigeOrt({ info: "Die Änderungen sind übernommen, aber noch nicht gespeichert." }); } }),
+      knopf("Verwerfen", { art: "text", bei: () => { ablauf.entwurfVerwerfen(); zeigeOrt(); } }));
   }
+
+  /** Nach dem Entsperren: Hinweise sammeln und die Startansicht zeigen. */
+  async function zeigeArbeit(ergebnis = {}, info = null) {
+    const kaesten = [];
+    if (info) kaesten.push(hinweisKasten("info", info));
+    if (ergebnis.aelter) {
+      kaesten.push(hinweisKasten("warnung", "Auf GitHub liegt ein älterer Stand als der, den dieses Gerät zuletzt gesehen hat. Prüfe, ob etwas fehlt, bevor du speicherst."));
+    }
+    const entwurf = await entwurfAnbieten();
+    if (entwurf) kaesten.push(entwurf);
+    ort = { bereich: "haeuser" };
+    zeigeOrt({ kaesten });
+  }
+
+  function geheZu(neu) {
+    ort = neu;
+    zeigeOrt();
+    window.scrollTo(0, 0);
+  }
+
+  /** Zeigt die Ansicht für `ort` im Rahmen mit Navigation und Speichern-Knopf. */
+  function zeigeOrt({ info = null, kaesten = [] } = {}) {
+    const hinweise = [...kaesten];
+    if (info) hinweise.push(hinweisKasten("info", info));
+    let inhalt;
+    try {
+      inhalt = ansichtFuer(ort, hinweise);
+    } catch (fehler) {
+      if (!(fehler instanceof Daten.DatenFehler)) throw fehler;
+      ort = { bereich: ort.bereich };
+      inhalt = ansichtFuer(ort, [hinweisKasten("warnung", "Das gibt es nicht mehr. Die Liste ist neu geladen.")]);
+    }
+    const navigation = h("nav", { klasse: "navigation", "aria-label": "Bereiche" },
+      BEREICHE.map((b) => h("button", {
+        klasse: "navigation__punkt",
+        type: "button",
+        "aria-current": ort.bereich === b.name ? "page" : null,
+        beiClick: () => geheZu({ bereich: b.name }),
+      }, h("span", { klasse: "navigation__symbol" }, symbol(b.symbol)), h("span", {}, b.titel))));
+    const knopfSpeichern = knopf("Speichern", { art: "haupt", bei: () => speichern() });
+    knopfSpeichern.classList.add("speichern-knopf");
+    zeige(h("div", { klasse: "rahmen" }, navigation, h("div", { klasse: "rahmen__inhalt" }, inhalt)), knopfSpeichern);
+    speichernKnopf = knopfSpeichern;
+    speichernAnzeigen();
+  }
+
+  function ansichtFuer(o, hinweise) {
+    if (o.bereich === "einstellungen") return ansichtEinstellungen(hinweise);
+    if (o.neu === "haus") return ansichtHausNeu();
+    if (o.neu === "wohnung") return ansichtWohnungNeu(o.haus);
+    if (o.neu === "einzug") return ansichtEinzug(o.wohnung);
+    if (o.miete) return ansichtMiete(o.miete, hinweise);
+    if (o.wohnung) return ansichtWohnung(o.wohnung, hinweise);
+    if (o.haus) return ansichtHaus(o.haus, hinweise);
+    return ansichtHaeuser(hinweise);
+  }
+
+  /** Kopfleiste mit Zurück, Titel und Sperren. */
+  function bereichsSeite(titel, { zurueck = null } = {}, ...inhalt) {
+    return seite(titel, {
+      zurueck,
+      aktionen: [knopf("Sperren", { art: "text", bei: () => sperren() })],
+    }, inhalt);
+  }
+
+  const bannerOrt = (hinweise = []) => h("div", { id: "banner", klasse: "banner-ort", "aria-live": "polite" }, hinweise);
+
+  /* ---------- Bausteine für Listen und Felder ---------- */
+
+  function listenZeile({ titel, unter = null, rechts = null, bei }) {
+    return h("button", { klasse: "listenzeile", type: "button", beiClick: bei },
+      h("span", { klasse: "listenzeile__text" },
+        h("span", { klasse: "listenzeile__titel" }, titel),
+        unter ? h("span", { klasse: "listenzeile__unter" }, unter) : null),
+      rechts ? h("span", { klasse: "listenzeile__rechts" }, rechts) : null,
+      h("span", { klasse: "listenzeile__pfeil", "aria-hidden": "true" }, "›"));
+  }
+
+  function abschnitt(titel, ...inhalt) {
+    return h("section", { klasse: "abschnitt" }, titel ? h("h2", { klasse: "abschnitt__titel" }, titel) : null, inhalt);
+  }
+
+  /**
+   * Feld, das jede Eingabe sofort in die Daten übernimmt. `uebernehmen`
+   * bekommt den Inhalt und den Feldwert und wirft bei ungültigen Werten; dann
+   * bleibt der alte Wert gespeichert und die Meldung steht am Feld.
+   */
+  function liveFeld(beschriftung, steuerung, uebernehmen, { erklaerung, ereignis = "input" } = {}) {
+    const meldung = h("span", { klasse: "feld__fehler", role: "alert" });
+    const f = feld(beschriftung, steuerung, erklaerung);
+    f.append(meldung);
+    steuerung.addEventListener(ereignis, () => {
+      try {
+        ablauf.aendern((inhalt) => uebernehmen(inhalt, steuerung.type === "checkbox" ? steuerung.checked : steuerung.value));
+        meldung.textContent = "";
+        steuerung.removeAttribute("aria-invalid");
+      } catch (fehler) {
+        meldung.textContent = meldungstext(fehler);
+        steuerung.setAttribute("aria-invalid", "true");
+      }
+      speichernAnzeigen();
+    });
+    return f;
+  }
+
+  const zahlEingabe = (eigenschaften) => eingabe({ inputmode: "decimal", autocomplete: "off", ...eigenschaften });
+  const datumEingabe = (eigenschaften) => eingabe({ type: "date", ...eigenschaften });
+
+  function schalter(id, an) {
+    const s = h("input", { type: "checkbox", klasse: "schalter", id, role: "switch" });
+    s.checked = an;
+    return s;
+  }
+
+  /** Liest Zahl oder Betrag aus einem Feld, sonst DatenFehler mit passendem Code. */
+  function zahlAus(text, stellen, code, { mindestens = 0 } = {}) {
+    const wert = Daten.dezimalLesen(text, stellen);
+    if (wert === null || wert < mindestens) throw new Daten.DatenFehler(code);
+    return wert;
+  }
+
+  function ganzzahlAus(text, code) {
+    const t = String(text ?? "").trim();
+    if (!/^\d{1,3}$/.test(t)) throw new Daten.DatenFehler(code);
+    return Number(t);
+  }
+
+  function loeschKnopf(text, frage, loeschen) {
+    return gruppe(h("div", { klasse: "zeile" }, knopf(text, { art: "gefahr-text", bei: () => {
+      if (!window.confirm(frage)) return;
+      try {
+        loeschen();
+      } catch (fehler) {
+        zeigeBanner(hinweisKasten("fehler", meldungstext(fehler)));
+        window.scrollTo(0, 0);
+      }
+    } })));
+  }
+
+  /* ---------- Häuser ---------- */
+
+  function ansichtHaeuser(hinweise) {
+    const d = ablauf.daten();
+    const heute = new Date().toISOString().slice(0, 10);
+    const haeuser = d.haeuser ?? [];
+    const neu = knopf("Haus hinzufügen", { art: "zweit", bei: () => geheZu({ bereich: "haeuser", neu: "haus" }) });
+    return bereichsSeite("Häuser", {},
+      bannerOrt(hinweise),
+      haeuser.length === 0
+        ? absatz("Lege das erste Haus an. Danach kommen seine Wohnungen und die Mietverhältnisse dazu.")
+        : gruppe(haeuser.map((hs) => {
+          const wohnungen = hs.wohnungen ?? [];
+          const vermietet = wohnungen.filter((w) => Daten.mieteAm(d, w.id, heute)).length;
+          return listenZeile({
+            titel: hs.bezeichnung,
+            unter: `${wohnungen.length === 1 ? "1 Wohnung" : `${wohnungen.length} Wohnungen`} · ${vermietet} vermietet`,
+            bei: () => geheZu({ bereich: "haeuser", haus: hs.id }),
+          });
+        })),
+      neu);
+  }
+
+  function ansichtHausNeu() {
+    const bezeichnung = eingabe({ name: "haus-bezeichnung", autocomplete: "off", autocapitalize: "words", "data-fokus": true });
+    const zeile1 = eingabe({ name: "haus-strasse", autocomplete: "off", autocapitalize: "words" });
+    const zeile2 = eingabe({ name: "haus-ort", autocomplete: "off", autocapitalize: "words" });
+    const personen = schalter("haus-personen", false);
+    return bereichsSeite("Neues Haus", { zurueck: { text: "Häuser", bei: () => geheZu({ bereich: "haeuser" }) } },
+      formular(async () => {
+        let id;
+        ablauf.aendern((inhalt) => {
+          id = Daten.hausAnlegen(inhalt, { bezeichnung: bezeichnung.value, anschrift: [zeile1.value, zeile2.value], personenErfassen: personen.checked });
+        });
+        geheZu({ bereich: "haeuser", haus: id });
+      },
+      gruppe(
+        feld("Bezeichnung", bezeichnung, "So erscheint das Haus in der App, etwa die Straße."),
+        feld("Straße und Hausnummer", zeile1),
+        feld("PLZ und Ort", zeile2)),
+      gruppe(schalterZeile("Personenzahl erfassen", personen,
+        "Nur einschalten, wenn in diesem Haus Kosten nach Personen verteilt werden. Sonst speichert die App keine Personenzahl.")),
+      knopf("Haus anlegen", { typ: "submit" })));
+  }
+
+  function schalterZeile(beschriftung, s, erklaerung) {
+    return h("div", { klasse: "feld feld--schalter" },
+      h("div", { klasse: "feld--schalter__zeile" },
+        h("label", { for: s.id, klasse: "feld--schalter__name" }, beschriftung), s),
+      erklaerung ? h("span", { klasse: "feld__erklaerung" }, erklaerung) : null);
+  }
+
+  function ansichtHaus(hausId, hinweise) {
+    const d = ablauf.daten();
+    const hs = Daten.haus(d, hausId);
+    const heute = new Date().toISOString().slice(0, 10);
+    const bezeichnung = eingabe({ name: "haus-bezeichnung", autocomplete: "off", wert: hs.bezeichnung, autocapitalize: "words" });
+    const zeile1 = eingabe({ name: "haus-strasse", autocomplete: "off", wert: hs.anschrift?.[0] ?? "", autocapitalize: "words" });
+    const zeile2 = eingabe({ name: "haus-ort", autocomplete: "off", wert: hs.anschrift?.[1] ?? "", autocapitalize: "words" });
+    const personen = schalter("haus-personen", hs.personenErfassen === true);
+    const anschrift = () => [zeile1.value, zeile2.value];
+    const wohnungen = hs.wohnungen ?? [];
+    const personenFeld = schalterZeile("Personenzahl erfassen", personen,
+      "Nur einschalten, wenn in diesem Haus Kosten nach Personen verteilt werden.");
+    personen.addEventListener("change", () => {
+      ablauf.aendern((inhalt) => Daten.hausAendern(inhalt, hausId, { personenErfassen: personen.checked }));
+      speichernAnzeigen();
+    });
+    return bereichsSeite(hs.bezeichnung, { zurueck: { text: "Häuser", bei: () => geheZu({ bereich: "haeuser" }) } },
+      bannerOrt(hinweise),
+      abschnitt("Haus", gruppe(
+        liveFeld("Bezeichnung", bezeichnung, (inhalt, v) => Daten.hausAendern(inhalt, hausId, { bezeichnung: v })),
+        liveFeld("Straße und Hausnummer", zeile1, (inhalt) => Daten.hausAendern(inhalt, hausId, { anschrift: anschrift() })),
+        liveFeld("PLZ und Ort", zeile2, (inhalt) => Daten.hausAendern(inhalt, hausId, { anschrift: anschrift() })),
+        personenFeld)),
+      abschnitt("Wohnungen",
+        wohnungen.length === 0
+          ? klein("Noch keine Wohnungen.")
+          : gruppe(wohnungen.map((w) => {
+            const m = Daten.mieteAm(d, w.id, heute);
+            return listenZeile({
+              titel: w.bezeichnung,
+              unter: Daten.flaecheText(w.flaeche),
+              rechts: m ? m.name : "leer",
+              bei: () => geheZu({ bereich: "haeuser", haus: hausId, wohnung: w.id }),
+            });
+          })),
+        knopf("Wohnung hinzufügen", { art: "zweit", bei: () => geheZu({ bereich: "haeuser", haus: hausId, neu: "wohnung" }) })),
+      abschnitt(null, loeschKnopf("Haus löschen", "Dieses Haus löschen?", () => {
+        ablauf.aendern((inhalt) => Daten.hausLoeschen(inhalt, hausId));
+        geheZu({ bereich: "haeuser" });
+      })));
+  }
+
+  /* ---------- Wohnungen ---------- */
+
+  function ansichtWohnungNeu(hausId) {
+    const hs = Daten.haus(ablauf.daten(), hausId);
+    const bezeichnung = eingabe({ name: "wohnung-bezeichnung", autocomplete: "off", "data-fokus": true, placeholder: "z. B. Erdgeschoss links" });
+    const flaeche = zahlEingabe({ name: "wohnung-flaeche", placeholder: "z. B. 65,5" });
+    return bereichsSeite("Neue Wohnung", { zurueck: { text: hs.bezeichnung, bei: () => geheZu({ bereich: "haeuser", haus: hausId }) } },
+      formular(async () => {
+        const qm = zahlAus(flaeche.value, 2, "flaeche-ungueltig", { mindestens: 1 });
+        let id;
+        ablauf.aendern((inhalt) => { id = Daten.wohnungAnlegen(inhalt, hausId, { bezeichnung: bezeichnung.value, flaeche: qm }); });
+        geheZu({ bereich: "haeuser", haus: hausId, wohnung: id });
+      },
+      gruppe(
+        feld("Bezeichnung", bezeichnung),
+        feld("Wohnfläche in m²", flaeche, "Wie im Mietvertrag. Die Gesamtfläche des Hauses ergibt sich aus allen Wohnungen.")),
+      knopf("Wohnung anlegen", { typ: "submit" })));
+  }
+
+  function zeitraumText(m) {
+    return m.ende ? `${Daten.datumText(m.beginn)} – ${Daten.datumText(m.ende)}` : `seit ${Daten.datumText(m.beginn)}`;
+  }
+
+  function ansichtWohnung(wohnungId, hinweise) {
+    const d = ablauf.daten();
+    const { haus: hs, wohnung: w } = Daten.wohnungMitHaus(d, wohnungId);
+    const bezeichnung = eingabe({ name: "wohnung-bezeichnung", autocomplete: "off", wert: w.bezeichnung });
+    const flaeche = zahlEingabe({ name: "wohnung-flaeche", wert: Daten.zahlText(w.flaeche, 2, { mindestStellen: 0 }) });
+    const mieten = Daten.mietenVon(d, wohnungId).reverse();
+    const zurHaus = () => geheZu({ bereich: "haeuser", haus: hs.id });
+    return bereichsSeite(w.bezeichnung, { zurueck: { text: hs.bezeichnung, bei: zurHaus } },
+      bannerOrt(hinweise),
+      abschnitt("Wohnung", gruppe(
+        liveFeld("Bezeichnung", bezeichnung, (inhalt, v) => Daten.wohnungAendern(inhalt, wohnungId, { bezeichnung: v })),
+        liveFeld("Wohnfläche in m²", flaeche, (inhalt, v) =>
+          Daten.wohnungAendern(inhalt, wohnungId, { flaeche: zahlAus(v, 2, "flaeche-ungueltig", { mindestens: 1 }) })))),
+      abschnitt("Mietverhältnisse",
+        mieten.length === 0
+          ? klein("Die Wohnung steht leer. Trage einen Einzug ein, sobald sie vermietet ist.")
+          : gruppe(mieten.map((m) => listenZeile({
+            titel: m.name,
+            unter: zeitraumText(m),
+            bei: () => geheZu({ bereich: "haeuser", haus: hs.id, wohnung: wohnungId, miete: m.id }),
+          }))),
+        knopf("Einzug eintragen", { art: "zweit", bei: () => geheZu({ bereich: "haeuser", haus: hs.id, wohnung: wohnungId, neu: "einzug" }) })),
+      abschnitt(null, loeschKnopf("Wohnung löschen", "Diese Wohnung löschen?", () => {
+        ablauf.aendern((inhalt) => Daten.wohnungLoeschen(inhalt, wohnungId));
+        zurHaus();
+      })));
+  }
+
+  /* ---------- Mietverhältnisse ---------- */
+
+  function ansichtEinzug(wohnungId) {
+    const { haus: hs, wohnung: w } = Daten.wohnungMitHaus(ablauf.daten(), wohnungId);
+    const name = eingabe({ name: "miete-name", autocomplete: "off", autocapitalize: "words", "data-fokus": true });
+    const beginn = datumEingabe({ name: "miete-beginn" });
+    const ende = datumEingabe({ name: "miete-ende" });
+    const personen = hs.personenErfassen ? eingabe({ name: "miete-personen", inputmode: "numeric", autocomplete: "off" }) : null;
+    const monatlich = zahlEingabe({ name: "miete-vorauszahlung", placeholder: "z. B. 95" });
+    const zurueck = () => geheZu({ bereich: "haeuser", haus: hs.id, wohnung: wohnungId });
+    return bereichsSeite("Einzug", { zurueck: { text: w.bezeichnung, bei: zurueck } },
+      formular(async () => {
+        const werte = {
+          name: name.value,
+          beginn: beginn.value,
+          ende: ende.value || null,
+          personen: personen ? ganzzahlAus(personen.value, "personen-ungueltig") : null,
+          monatlich: zahlAus(monatlich.value, 2, "betrag-ungueltig"),
+        };
+        let id;
+        ablauf.aendern((inhalt) => { id = Daten.einzug(inhalt, wohnungId, werte); });
+        geheZu({ bereich: "haeuser", haus: hs.id, wohnung: wohnungId, miete: id });
+      },
+      gruppe(
+        feld("Name", name, "So, wie er auf der Abrechnung stehen soll, etwa „Erika und Max Mustermann“."),
+        feld("Einzug am", beginn),
+        personen ? feld("Personen", personen) : null,
+        feld("Vorauszahlung monatlich in €", monatlich)),
+      gruppe(feld("Auszug am", ende, "Nur ausfüllen, wenn du ein früheres Mietverhältnis nachträgst.")),
+      knopf("Einzug eintragen", { typ: "submit" })));
+  }
+
+  /** Liste von Änderungen mit Datum (Personen oder Vorauszahlung) und Formular für eine neue. */
+  function stufenAbschnitt(titel, m, { liste, feld: feldName, text, lesen, setzen, entfernen, beschriftung }) {
+    const zeilen = [...(liste ?? [])].sort((a, b) => a.ab.localeCompare(b.ab)).map((s) =>
+      h("div", { klasse: "zeile zeile--waagrecht" },
+        h("span", {}, `ab ${Daten.datumText(s.ab)}`),
+        h("span", { klasse: "zeile__wert" }, text(s[feldName])),
+        s.ab === m.beginn ? null : knopf("Entfernen", { art: "gefahr-text", bei: () => {
+          ablauf.aendern((inhalt) => entfernen(inhalt, s.ab));
+          zeigeOrt();
+        } })));
+    const ab = datumEingabe({ name: `${feldName}-ab` });
+    const wert = eingabe({ name: `${feldName}-wert`, inputmode: feldName === "anzahl" ? "numeric" : "decimal", autocomplete: "off" });
+    return abschnitt(titel,
+      gruppe(zeilen),
+      formular(async () => {
+        const w = lesen(wert.value);
+        ablauf.aendern((inhalt) => setzen(inhalt, ab.value, w));
+        zeigeOrt({ info: "Die Änderung ist eingetragen, aber noch nicht gespeichert." });
+      },
+      gruppe(feld("Ab", ab), feld(beschriftung, wert)),
+      knopf("Änderung eintragen", { art: "zweit", typ: "submit" })));
+  }
+
+  function ansichtMiete(mietId, hinweise) {
+    const d = ablauf.daten();
+    const m = Daten.miete(d, mietId);
+    const { haus: hs, wohnung: w } = Daten.wohnungMitHaus(d, m.wohnung);
+    const zurueck = () => geheZu({ bereich: "haeuser", haus: hs.id, wohnung: w.id });
+    const name = eingabe({ name: "miete-name", autocomplete: "off", wert: m.name, autocapitalize: "words" });
+    const beginn = datumEingabe({ name: "miete-beginn", wert: m.beginn });
+
+    let auszugTeil;
+    if (m.ende) {
+      const zeile1 = eingabe({ name: "miete-neue-strasse", autocomplete: "off", wert: m.anschriftNachAuszug?.[0] ?? "" });
+      const zeile2 = eingabe({ name: "miete-neuer-ort", autocomplete: "off", wert: m.anschriftNachAuszug?.[1] ?? "" });
+      const neueAnschrift = (inhalt) => Daten.mieteAendern(inhalt, mietId, { anschriftNachAuszug: [zeile1.value, zeile2.value] });
+      auszugTeil = abschnitt("Auszug",
+        gruppe(
+          h("div", { klasse: "zeile zeile--waagrecht" }, h("span", {}, "Ausgezogen am"), h("span", { klasse: "zeile__wert" }, Daten.datumText(m.ende))),
+          liveFeld("Neue Anschrift: Straße", zeile1, neueAnschrift),
+          liveFeld("Neue Anschrift: PLZ und Ort", zeile2, neueAnschrift)),
+        klein("Die Abrechnung geht an die neue Anschrift. Nach dem Auszug nötig, sonst nicht."),
+        knopf("Auszug zurücknehmen", { art: "text", bei: () => {
+          try {
+            ablauf.aendern((inhalt) => Daten.auszugZuruecknehmen(inhalt, mietId));
+            zeigeOrt();
+          } catch (fehler) { zeigeBanner(hinweisKasten("fehler", meldungstext(fehler))); }
+        } }));
+    } else {
+      const ende = datumEingabe({ name: "miete-auszug" });
+      auszugTeil = abschnitt("Auszug", formular(async () => {
+        ablauf.aendern((inhalt) => Daten.auszug(inhalt, mietId, ende.value));
+        zeigeOrt({ info: "Der Auszug ist eingetragen, aber noch nicht gespeichert." });
+      },
+      gruppe(feld("Letzter Miettag", ende)),
+      knopf("Auszug eintragen", { art: "zweit", typ: "submit" })));
+    }
+
+    return bereichsSeite(m.name, { zurueck: { text: w.bezeichnung, bei: zurueck } },
+      bannerOrt(hinweise),
+      abschnitt("Mietverhältnis", gruppe(
+        liveFeld("Name", name, (inhalt, v) => Daten.mieteAendern(inhalt, mietId, { name: v })),
+        liveFeld("Einzug am", beginn, (inhalt, v) => Daten.mieteAendern(inhalt, mietId, { beginn: v }), { ereignis: "change" }))),
+      auszugTeil,
+      hs.personenErfassen ? stufenAbschnitt("Personen", m, {
+        liste: m.personen, feld: "anzahl", beschriftung: "Personen",
+        text: (n) => (n === 1 ? "1 Person" : `${n} Personen`),
+        lesen: (v) => ganzzahlAus(v, "personen-ungueltig"),
+        setzen: (inhalt, ab, n) => Daten.personenSetzen(inhalt, mietId, ab, n),
+        entfernen: (inhalt, ab) => Daten.personenEntfernen(inhalt, mietId, ab),
+      }) : null,
+      stufenAbschnitt("Vorauszahlung monatlich", m, {
+        liste: m.vorauszahlung, feld: "monatlich", beschriftung: "Betrag in €",
+        text: (c) => Daten.euroText(c),
+        lesen: (v) => zahlAus(v, 2, "betrag-ungueltig"),
+        setzen: (inhalt, ab, c) => Daten.vorauszahlungSetzen(inhalt, mietId, ab, c),
+        entfernen: (inhalt, ab) => Daten.vorauszahlungEntfernen(inhalt, mietId, ab),
+      }),
+      abschnitt(null, loeschKnopf("Mietverhältnis löschen",
+        "Dieses Mietverhältnis löschen? Auch die eingetragenen Zahlungen dazu werden gelöscht.", () => {
+          ablauf.aendern((inhalt) => Daten.mieteLoeschen(inhalt, mietId));
+          zurueck();
+        })));
+  }
+
+  /* ---------- Einstellungen ---------- */
 
   function vermieterFormular() {
     const d = ablauf.daten().vermieter ?? {};
@@ -1994,47 +2852,28 @@ const Oberflaeche = (() => {
     const zeile2 = eingabe({ name: "vermieter-ort", autocomplete: "off", wert: anschrift[1] ?? "", autocapitalize: "words" });
     const zahlung = h("textarea", { klasse: "eingabe eingabe--text", name: "zahlungshinweis", rows: "3", spellcheck: "true" });
     zahlung.value = d.zahlungshinweis ?? "";
-    const uebernehmen = () => {
-      ablauf.aendern((inhalt) => {
-        inhalt.vermieter = {
-          ...(inhalt.vermieter ?? {}),
-          name: name.value.trim(),
-          anschrift: [zeile1.value.trim(), zeile2.value.trim()].filter(Boolean),
-          zahlungshinweis: zahlung.value.trim(),
-        };
-      });
-      speichernAnzeigen();
+    const uebernehmen = (inhalt) => {
+      inhalt.vermieter = {
+        ...(inhalt.vermieter ?? {}),
+        name: name.value.trim(),
+        anschrift: [zeile1.value.trim(), zeile2.value.trim()].filter(Boolean),
+        zahlungshinweis: zahlung.value.trim(),
+      };
     };
-    for (const f of [name, zeile1, zeile2, zahlung]) f.addEventListener("input", uebernehmen);
-    return h("section", { klasse: "abschnitt" },
-      h("h2", { klasse: "abschnitt__titel" }, "Vermieter"),
+    return abschnitt("Vermieter",
       gruppe(
-        feld("Name", name),
-        feld("Straße und Hausnummer", zeile1),
-        feld("PLZ und Ort", zeile2),
-        feld("Zahlungshinweis", zahlung, "Steht auf jeder Abrechnung unter dem Ergebnis.")),
+        liveFeld("Name", name, uebernehmen),
+        liveFeld("Straße und Hausnummer", zeile1, uebernehmen),
+        liveFeld("PLZ und Ort", zeile2, uebernehmen),
+        liveFeld("Zahlungshinweis", zahlung, uebernehmen, { erklaerung: "Steht auf jeder Abrechnung unter dem Ergebnis." })),
       klein("Diese Angaben stehen als Absender auf den Abrechnungen."));
   }
 
-  async function zeigeArbeit(ergebnis = {}, info = null) {
-    const kaesten = [];
-    if (info) kaesten.push(hinweisKasten("info", info));
-    if (ergebnis.aelter) {
-      kaesten.push(hinweisKasten("warnung", "Auf GitHub liegt ein älterer Stand als der, den dieses Gerät zuletzt gesehen hat. Prüfe, ob etwas fehlt, bevor du speicherst."));
-    }
-    const entwurf = await entwurfAnbieten();
-    if (entwurf) kaesten.push(entwurf);
-
-    speichernKnopf = null;
-    const sperrKnopf = knopf("Sperren", { art: "text", bei: () => sperren() });
-    const inhalt = seite("Nebenkosten", { aktionen: [sperrKnopf] },
-      h("div", { id: "banner", klasse: "banner-ort", "aria-live": "polite" }, kaesten),
+  function ansichtEinstellungen(hinweise) {
+    return bereichsSeite("Einstellungen", {},
+      bannerOrt(hinweise),
       vermieterFormular(),
-      h("section", { klasse: "abschnitt" },
-        h("h2", { klasse: "abschnitt__titel" }, "Als Nächstes"),
-        klein("Häuser, Kosten und Abrechnungen kommen in den nächsten Bauschritten dazu.")),
-      h("section", { klasse: "abschnitt" },
-        h("h2", { klasse: "abschnitt__titel" }, "Dieses Gerät"),
+      abschnitt("Dieses Gerät",
         gruppe(h("div", { klasse: "zeile" },
           knopf("Gerät entfernen", { art: "gefahr-text", bei: () => {
             if (ablauf.geaendert() && !window.confirm("Es gibt ungespeicherte Änderungen. Sie gehen verloren.")) return;
@@ -2043,11 +2882,6 @@ const Oberflaeche = (() => {
             zeigeEinrichten();
           } }))),
         klein("Entfernt Token und Repository-Namen von diesem Gerät, etwa bevor du es weitergibst.")));
-    const knopfSpeichern = knopf("Speichern", { art: "haupt", bei: () => speichern() });
-    knopfSpeichern.classList.add("speichern-knopf");
-    zeige(inhalt, knopfSpeichern);
-    speichernKnopf = knopfSpeichern;
-    speichernAnzeigen();
   }
 
   /* ---------- Start ---------- */

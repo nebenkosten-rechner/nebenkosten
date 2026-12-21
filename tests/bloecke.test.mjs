@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { skript, markierterBlock, ladeBlock } from "./hilfen.mjs";
 
-for (const name of ["RECHENKERN", "TRESOR", "GITHUB", "ABLAUF"]) {
+for (const name of ["RECHENKERN", "TRESOR", "GITHUB", "ABLAUF", "DATEN"]) {
   test(`Block ${name} ist genau einmal markiert`, () => {
     assert.doesNotThrow(() => markierterBlock(skript(), name));
   });
@@ -22,6 +22,6 @@ for (const name of ["RECHENKERN", "TRESOR", "GITHUB", "ABLAUF"]) {
 
 test("Blöcke stehen in der Reihenfolge, in der sie einander brauchen", () => {
   const code = skript();
-  const stellen = ["RECHENKERN", "TRESOR", "GITHUB", "ABLAUF"].map((n) => code.indexOf(`// ==== ${n} ANFANG ====`));
+  const stellen = ["RECHENKERN", "TRESOR", "GITHUB", "ABLAUF", "DATEN"].map((n) => code.indexOf(`// ==== ${n} ANFANG ====`));
   assert.deepEqual([...stellen].sort((a, b) => a - b), stellen);
 });
