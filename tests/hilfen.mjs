@@ -80,3 +80,17 @@ export function ladeBlock(name, ausdruck) {
   vm.runInContext(`"use strict";\n${code}`, kontext, { filename: `index.html#${name}` });
   return ausdruck ? vm.runInContext(ausdruck, kontext) : kontext;
 }
+
+/**
+ * Führt mehrere markierte Blöcke nacheinander im selben Kontext aus, so wie
+ * sie auch im Browser zusammen laufen. Ergebnis: eine Funktion, die einen
+ * Ausdruck in diesem Kontext auswertet.
+ */
+export function ladeBloecke(namen) {
+  const code = skript();
+  const kontext = vm.createContext({ crypto: webcrypto, TextEncoder, TextDecoder, atob, btoa });
+  for (const name of namen) {
+    vm.runInContext(`"use strict";\n${markierterBlock(code, name)}`, kontext, { filename: `index.html#${name}` });
+  }
+  return (ausdruck) => vm.runInContext(ausdruck, kontext);
+}
