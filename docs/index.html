@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-15PCUp+ITdDRW/sFE5LUe5H2YrdX5qKS/hHK07LLE98='; style-src 'sha256-B6y78VltyZ2IK6V8FS6fxBfWp/2I3gksAUjSE5dDIEI='; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tY3196lSUVhREw/HvyVXY9Ix8DPOR69sC6wmTixnW5g='; style-src 'sha256-B6y78VltyZ2IK6V8FS6fxBfWp/2I3gksAUjSE5dDIEI='; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -122,7 +122,469 @@ if (window.self === window.top) {
 }
 
 // ==== RECHENKERN ANFANG ====
-// Rechenlogik ohne Zugriff auf die Seite (SPEC Abschnitt 5). Folgt in Schritt 2.
+/* Rechenlogik nach SPEC Abschnitt 5, ohne Zugriff auf die Seite, damit die
+   Tests sie in Node ausführen können.
+
+   Einheiten wie im Datenmodell (SPEC 4): Geld in Cent, Flächen in
+   Hundertstel Quadratmetern, Zählerstände in Litern, alles ganze Zahlen.
+   Anteile werden als exakte Brüche mit BigInt gerechnet und einmal je
+   Position und Abschnitt kaufmännisch auf Cent gerundet.
+
+   Tage werden als fortlaufende Nummern geführt. Ein Zeitraum ist halboffen,
+   [von, bis): von ist der erste Tag, bis der Tag danach. Eine Grenze ist
+   der Übergang vor dem Tag mit dieser Nummer. */
+const Rechenkern = (() => {
+  const SCHLUESSEL = Object.freeze(["flaeche", "einheiten", "personen", "verbrauch"]);
+  const TAG_MS = 86400000;
+
+  const istZahl = (x, min = 0) => Number.isSafeInteger(x) && x >= min;
+  const istText = (x) => typeof x === "string" && x.trim() !== "";
+
+  /** "JJJJ-MM-TT" als Tagesnummer, null bei ungültigem Datum. */
+  function tagNummer(iso) {
+    if (typeof iso !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+    const [j, m, t] = iso.split("-").map(Number);
+    if (j < 1900) return null;
+    const ms = Date.UTC(j, m - 1, t);
+    const d = new Date(ms);
+    if (d.getUTCFullYear() !== j || d.getUTCMonth() !== m - 1 || d.getUTCDate() !== t) return null;
+    return ms / TAG_MS;
+  }
+
+  function isoDatum(nummer) {
+    return new Date(nummer * TAG_MS).toISOString().slice(0, 10);
+  }
+
+  /** Erster Tag des Monats, in dem der Tag liegt, und erster Tag des Folgemonats. */
+  function monatVon(nummer) {
+    const d = new Date(nummer * TAG_MS);
+    const j = d.getUTCFullYear();
+    const m = d.getUTCMonth();
+    return [Date.UTC(j, m, 1) / TAG_MS, Date.UTC(j, m + 1, 1) / TAG_MS];
+  }
+
+  /** betrag × zaehler / nenner in Cent, kaufmännisch gerundet (ab 0,5 aufwärts). */
+  function anteil(betrag, zaehler, nenner) {
+    const b = BigInt(betrag);
+    const z = BigInt(zaehler);
+    const n = BigInt(nenner);
+    if (b < 0n || z < 0n || n <= 0n) throw new RangeError("Anteil nur für nicht negative Werte");
+    return Number((2n * b * z + n) / (2n * n));
+  }
+
+  /** Überschneidung zweier halboffener Zeiträume in Tagen. */
+  const ueberlappung = (a1, a2, b1, b2) => Math.max(0, Math.min(a2, b2) - Math.max(a1, b1));
+
+  /**
+   * Gültige Werte aus einer Änderungsliste [{ ab, <feld> }] als Abschnitte
+   * [{ von, wert }], nach Datum geordnet. null, wenn ein Eintrag ungültig ist.
+   */
+  function aenderungen(liste, feld) {
+    if (!Array.isArray(liste)) return null;
+    const stufen = [];
+    for (const eintrag of liste) {
+      const von = tagNummer(eintrag?.ab);
+      const wert = eintrag?.[feld];
+      if (von === null || !istZahl(wert)) return null;
+      stufen.push({ von, wert });
+    }
+    stufen.sort((a, b) => a.von - b.von);
+    for (let i = 1; i < stufen.length; i++) {
+      if (stufen[i].von === stufen[i - 1].von) return null;
+    }
+    return stufen;
+  }
+
+  /**
+   * Summe über die Tage [von, bis) von wert × Tage je Stufe. null, wenn die
+   * erste Stufe erst nach `von` beginnt.
+   */
+  function stufenSumme(stufen, von, bis) {
+    if (stufen.length === 0 || stufen[0].von > von) return null;
+    let summe = 0n;
+    for (let i = 0; i < stufen.length; i++) {
+      const ende = i + 1 < stufen.length ? stufen[i + 1].von : Infinity;
+      summe += BigInt(stufen[i].wert) * BigInt(ueberlappung(stufen[i].von, ende, von, bis));
+    }
+    return summe;
+  }
+
+  /**
+   * Soll der Vorauszahlungen für [von, bis) (SPEC 5.6): je Monat die
+   * Monatsbeträge anteilig nach Tagen, je Monat auf Cent gerundet.
+   * null, wenn keine gültigen Beträge für den ganzen Zeitraum vorliegen.
+   */
+  function sollVorauszahlung(vorauszahlung, von, bis) {
+    const stufen = aenderungen(vorauszahlung, "monatlich");
+    if (!stufen) return null;
+    let summe = 0;
+    for (let tag = von; tag < bis;) {
+      const [monatAnfang, monatEnde] = monatVon(tag);
+      const ende = Math.min(monatEnde, bis);
+      const teil = stufenSumme(stufen, tag, ende);
+      if (teil === null) return null;
+      summe += anteil(teil, 1, monatEnde - monatAnfang);
+      tag = ende;
+    }
+    return summe;
+  }
+
+  /**
+   * Vorschlag für die neue monatliche Vorauszahlung (SPEC 5.7): Summe auf
+   * ein Jahr hochgerechnet, plus konkrete Erhöhungen im Jahr, durch 12,
+   * aufgerundet auf volle Euro. Ergebnis in Cent.
+   */
+  function vorschlagVorauszahlung(summe, tage, jahresTage, zuschlagJahr = 0) {
+    if (!istZahl(summe) || !istZahl(tage, 1) || !istZahl(jahresTage, 1) || !istZahl(zuschlagJahr)) {
+      throw new RangeError("ungültige Werte für den Vorschlag");
+    }
+    const zaehler = BigInt(summe) * BigInt(jahresTage) + BigInt(zuschlagJahr) * BigInt(tage);
+    const nenner = BigInt(tage) * 1200n;
+    return Number((zaehler + nenner - 1n) / nenner) * 100;
+  }
+
+  /** Erster Stand nach einer Grenze und letzter Stand davor (Zählerwechsel). */
+  const standDanach = (a) => (a.neu ?? a.stand);
+  const standDavor = (a) => (a.alt ?? a.stand);
+
+  /**
+   * Abrechnung eines Hauses für ein Kalenderjahr.
+   *
+   * Ergebnis:
+   *   fehler      verhindern eine richtige Abrechnung, ganz oder für eine Position
+   *   hinweise    nur zur Information
+   *   positionen  je Kostenposition Betrag, Mieter-, Leerstands- und Vermieteranteil
+   *   abrechnungen je Mietverhältnis mit Miettagen im Jahr
+   *
+   * Texte enthalten keine Werte aus den Daten; was gemeint ist, steht in `ref`.
+   */
+  function abrechnen(inhalt, hausId, jahr) {
+    const fehler = [];
+    const hinweise = [];
+    const ohneErgebnis = { jahr, tage: null, fehler, hinweise, positionen: [], abrechnungen: [] };
+    const melde = (liste, code, text, ref = {}) => { liste.push({ code, text, ref }); };
+
+    if (!Number.isSafeInteger(jahr) || jahr < 1900 || jahr > 9998) {
+      melde(fehler, "jahr-ungueltig", "Das Jahr ist ungültig.");
+      return ohneErgebnis;
+    }
+    const haus = (inhalt?.haeuser ?? []).find((h) => h?.id === hausId);
+    if (!haus) {
+      melde(fehler, "haus-fehlt", "Das Haus gibt es nicht.", { haus: hausId });
+      return ohneErgebnis;
+    }
+    const eintrag = (inhalt.jahre ?? []).find((j) => j?.haus === hausId && j?.jahr === jahr);
+    if (!eintrag) {
+      melde(fehler, "jahr-fehlt", "Für dieses Jahr sind noch keine Kosten angelegt.", { haus: hausId });
+      return ohneErgebnis;
+    }
+
+    const start = tagNummer(`${jahr}-01-01`);
+    const ende = tagNummer(`${jahr + 1}-01-01`);
+    const T = ende - start;
+    ohneErgebnis.tage = T;
+
+    /* Struktur: Wohnungen und Mietverhältnisse. Fehler hier stoppen alles. */
+    const wohnungen = Array.isArray(haus.wohnungen) ? haus.wohnungen : [];
+    if (wohnungen.length === 0) {
+      melde(fehler, "keine-wohnungen", "Das Haus hat noch keine Wohnungen.", { haus: hausId });
+    }
+    const wohnungIds = new Set();
+    for (const w of wohnungen) {
+      if (!istText(w?.id) || wohnungIds.has(w.id)) {
+        melde(fehler, "wohnung-ungueltig", "Eine Wohnung hat keine eindeutige Kennung.", { haus: hausId });
+        continue;
+      }
+      wohnungIds.add(w.id);
+      if (!istZahl(w.flaeche, 1)) {
+        melde(fehler, "flaeche-ungueltig", "Die Wohnfläche muss größer als 0 sein.", { wohnung: w.id });
+      }
+    }
+
+    const mieten = new Map([...wohnungIds].map((id) => [id, []]));
+    for (const m of inhalt.mietverhaeltnisse ?? []) {
+      if (!mieten.has(m?.wohnung)) continue;
+      const beginn = tagNummer(m.beginn);
+      const letzter = m.ende === null || m.ende === undefined ? null : tagNummer(m.ende);
+      if (!istText(m.id) || beginn === null || (m.ende != null && letzter === null)) {
+        melde(fehler, "datum-ungueltig", "Ein Datum im Mietverhältnis ist ungültig.", { mietverhaeltnis: m?.id });
+        continue;
+      }
+      if (letzter !== null && letzter < beginn) {
+        melde(fehler, "ende-vor-beginn", "Das Mietende liegt vor dem Mietbeginn.", { mietverhaeltnis: m.id });
+        continue;
+      }
+      const bisGesamt = letzter === null ? Infinity : letzter + 1;
+      mieten.get(m.wohnung).push({ m, beginn, bisGesamt });
+    }
+    for (const [wohnung, liste] of mieten) {
+      liste.sort((a, b) => a.beginn - b.beginn);
+      for (let i = 1; i < liste.length; i++) {
+        if (liste[i].beginn < liste[i - 1].bisGesamt) {
+          melde(fehler, "ueberschneidung", "Zwei Mietverhältnisse dieser Wohnung überschneiden sich.",
+            { wohnung, mietverhaeltnis: liste[i].m.id });
+        }
+      }
+    }
+    if (fehler.length > 0) return ohneErgebnis;
+
+    const gesamtFlaeche = wohnungen.reduce((s, w) => s + w.flaeche, 0);
+    const einheiten = wohnungen.length;
+
+    /* Abschnitte: das Jahr jeder Wohnung lückenlos in Miete und Leerstand. */
+    const abschnitte = [];
+    for (const w of wohnungen) {
+      let zeiger = start;
+      for (const { m, beginn, bisGesamt } of mieten.get(w.id)) {
+        const von = Math.max(beginn, start);
+        const bis = Math.min(bisGesamt, ende);
+        if (von >= bis) continue;
+        if (von > zeiger) abschnitte.push({ wohnung: w, art: "leer", von: zeiger, bis: von });
+        abschnitte.push({ wohnung: w, art: "miete", m, von, bis, laufend: bisGesamt > ende });
+        zeiger = bis;
+      }
+      if (zeiger < ende) abschnitte.push({ wohnung: w, art: "leer", von: zeiger, bis: ende });
+    }
+    for (const a of abschnitte) a.tage = a.bis - a.von;
+
+    /* Kostenpositionen prüfen. Fehler hier betreffen nur die Position. */
+    const kosten = Array.isArray(eintrag.kosten) ? eintrag.kosten : [];
+    const gueltig = new Map();
+    const kostenIds = new Set();
+    for (const k of kosten) {
+      const ref = { kosten: k?.id };
+      let ok = true;
+      if (!istText(k?.id) || kostenIds.has(k.id) || !istText(k?.art)) {
+        melde(fehler, "kosten-ungueltig", "Eine Kostenposition braucht eine Kostenart.", ref); ok = false;
+      }
+      if (!istZahl(k?.betrag)) {
+        melde(fehler, "betrag-ungueltig", "Der Betrag muss eine Zahl ab 0 sein.", ref); ok = false;
+      }
+      if (!SCHLUESSEL.includes(k?.schluessel)) {
+        melde(fehler, "schluessel-ungueltig", "Der Umlageschlüssel ist unbekannt.", ref); ok = false;
+      } else if (k.schluessel === "verbrauch" && (!istText(k.zaehler) || !istZahl(k.gesamtverbrauch))) {
+        melde(fehler, "verbrauch-ungueltig", "Zähler und Gesamtverbrauch laut Rechnung fehlen.", ref); ok = false;
+      }
+      if (istText(k?.id)) kostenIds.add(k.id);
+      gueltig.set(k, ok);
+    }
+
+    /* Personentage, nur wenn eine Position nach Personen verteilt wird. */
+    let personenOk = true;
+    if (kosten.some((k) => k?.schluessel === "personen")) {
+      for (const a of abschnitte) {
+        if (a.art === "leer") { a.personentage = 0n; continue; }
+        const stufen = aenderungen(a.m.personen, "anzahl");
+        const pt = stufen && stufenSumme(stufen, a.von, a.bis);
+        if (pt === null || pt === undefined) {
+          melde(fehler, "personen-fehlen", "Die Personenzahl fehlt oder ist ungültig.", { mietverhaeltnis: a.m.id });
+          personenOk = false;
+        } else {
+          a.personentage = pt;
+        }
+      }
+    }
+
+    /* Zählerstände je Zähler, aus allen Jahren dieses Hauses. */
+    const alleAblesungen = (inhalt.jahre ?? [])
+      .filter((j) => j?.haus === hausId)
+      .flatMap((j) => (Array.isArray(j.ablesungen) ? j.ablesungen : []));
+
+    function verbrauchJeAbschnitt(zaehler) {
+      const probleme = [];
+      const staende = new Map();
+      for (const a of alleAblesungen) {
+        if (a?.zaehler !== zaehler || !wohnungIds.has(a?.wohnung)) continue;
+        const grenze = tagNummer(a.grenze);
+        const normal = istZahl(a.stand) && a.alt === undefined && a.neu === undefined;
+        const wechsel = a.stand === undefined && istZahl(a.alt) && istZahl(a.neu);
+        if (grenze === null || !(normal || wechsel)) {
+          probleme.push(["ablesung-ungueltig", "Ein Zählerstand ist ungültig.", { wohnung: a.wohnung, zaehler, grenze: a.grenze }]);
+          continue;
+        }
+        if (!staende.has(a.wohnung)) staende.set(a.wohnung, new Map());
+        const jeGrenze = staende.get(a.wohnung);
+        const bisher = jeGrenze.get(grenze);
+        if (bisher && (standDavor(bisher) !== standDavor(a) || standDanach(bisher) !== standDanach(a))) {
+          probleme.push(["ablesung-doppelt", "Für diesen Zeitpunkt gibt es zwei verschiedene Zählerstände.",
+            { wohnung: a.wohnung, zaehler, grenze: a.grenze }]);
+        }
+        jeGrenze.set(grenze, a);
+      }
+
+      function verbrauch(wohnung, von, bis, pflicht) {
+        const jeGrenze = staende.get(wohnung) ?? new Map();
+        for (const g of [von, bis]) {
+          if (!jeGrenze.has(g)) {
+            if (pflicht) {
+              probleme.push(["ablesung-fehlt", "Ein Zählerstand fehlt.", { wohnung, zaehler, grenze: isoDatum(g) }]);
+            }
+            return null;
+          }
+        }
+        const grenzen = [...jeGrenze.keys()].filter((g) => g >= von && g <= bis).sort((x, y) => x - y);
+        let summe = 0;
+        for (let i = 1; i < grenzen.length; i++) {
+          const teil = standDavor(jeGrenze.get(grenzen[i])) - standDanach(jeGrenze.get(grenzen[i - 1]));
+          if (teil < 0) {
+            probleme.push(["zaehler-faellt", "Ein Zählerstand ist kleiner als der vorherige.",
+              { wohnung, zaehler, grenze: isoDatum(grenzen[i]) }]);
+            return null;
+          }
+          summe += teil;
+        }
+        return summe;
+      }
+
+      const jeAbschnitt = new Map();
+      for (const w of wohnungen) {
+        const eigene = abschnitte.filter((a) => a.wohnung === w);
+        const vermietet = eigene.some((a) => a.art === "miete");
+        for (const a of eigene) {
+          const v = verbrauch(w.id, a.von, a.bis, vermietet);
+          jeAbschnitt.set(a, v ?? 0);
+        }
+      }
+      return { jeAbschnitt, probleme };
+    }
+
+    /* Positionen verteilen. */
+    const verbrauchCache = new Map();
+    const positionen = [];
+    for (const k of kosten) {
+      const position = {
+        kosten: k?.id, art: k?.art, teil: k?.teil ?? null, schluessel: k?.schluessel,
+        betrag: k?.betrag, gesamt: null, berechnet: false, anteile: new Map(), mieter: null, leerstand: null, vermieter: null,
+      };
+      positionen.push(position);
+      if (!gueltig.get(k)) continue;
+      if (k.schluessel === "personen" && !personenOk) continue;
+
+      let nenner;
+      let zaehlerVon;
+      if (k.schluessel === "flaeche") {
+        nenner = BigInt(gesamtFlaeche) * BigInt(T);
+        zaehlerVon = (a) => BigInt(a.wohnung.flaeche) * BigInt(a.tage);
+        position.gesamt = { wert: gesamtFlaeche, einheit: "flaeche" };
+      } else if (k.schluessel === "einheiten") {
+        nenner = BigInt(einheiten) * BigInt(T);
+        zaehlerVon = (a) => BigInt(a.tage);
+        position.gesamt = { wert: einheiten, einheit: "einheiten" };
+      } else if (k.schluessel === "personen") {
+        nenner = abschnitte.reduce((s, a) => s + a.personentage, 0n);
+        zaehlerVon = (a) => a.personentage;
+        position.gesamt = { wert: Number(nenner), einheit: "personentage" };
+      } else {
+        if (!verbrauchCache.has(k.zaehler)) {
+          const ergebnis = verbrauchJeAbschnitt(k.zaehler);
+          const gemeldet = new Set();
+          for (const [code, text, ref] of ergebnis.probleme) {
+            const schluessel = `${code}|${ref.wohnung}|${ref.grenze}`;
+            if (!gemeldet.has(schluessel)) melde(fehler, code, text, ref);
+            gemeldet.add(schluessel);
+          }
+          verbrauchCache.set(k.zaehler, ergebnis);
+        }
+        const { jeAbschnitt, probleme } = verbrauchCache.get(k.zaehler);
+        if (probleme.length > 0) continue;
+        const summeZaehler = [...jeAbschnitt.values()].reduce((s, v) => s + v, 0);
+        if (summeZaehler > k.gesamtverbrauch) {
+          melde(hinweise, "summe-groesser",
+            "Die Wohnungszähler zeigen zusammen mehr als die Rechnung. Gerechnet wird mit der Summe der Wohnungszähler.",
+            { kosten: k.id });
+        }
+        nenner = BigInt(Math.max(summeZaehler, k.gesamtverbrauch));
+        zaehlerVon = (a) => BigInt(jeAbschnitt.get(a));
+        position.gesamt = { wert: Number(nenner), einheit: "verbrauch", rechnung: k.gesamtverbrauch, summeZaehler };
+      }
+
+      let mieter = 0;
+      let leerstand = 0;
+      for (const a of abschnitte) {
+        const z = zaehlerVon(a);
+        const betrag = nenner > 0n ? anteil(k.betrag, z, nenner) : 0;
+        position.anteile.set(a, { zaehler: z, nenner, betrag });
+        if (a.art === "miete") mieter += betrag; else leerstand += betrag;
+      }
+      if (nenner === 0n && k.betrag > 0) {
+        melde(hinweise, "nichts-zu-verteilen", "Niemand hat Anteile an dieser Position. Die Kosten trägt der Vermieter.",
+          { kosten: k.id });
+      }
+      position.berechnet = true;
+      position.mieter = mieter;
+      position.leerstand = leerstand;
+      position.vermieter = k.betrag - mieter;
+    }
+
+    /* Abrechnungen je Mietverhältnis. */
+    const gezahltListe = Array.isArray(eintrag.gezahlt) ? eintrag.gezahlt : [];
+    const abrechnungen = [];
+    for (const a of abschnitte) {
+      if (a.art !== "miete") continue;
+      const posten = positionen.map((p) => {
+        const wert = p.berechnet ? p.anteile.get(a) : null;
+        let anteilWert = null;
+        if (wert) {
+          if (p.schluessel === "flaeche") anteilWert = a.wohnung.flaeche;
+          else if (p.schluessel === "einheiten") anteilWert = 1;
+          else anteilWert = Number(wert.zaehler);
+        }
+        return {
+          kosten: p.kosten, art: p.art, teil: p.teil, schluessel: p.schluessel, gesamtkosten: p.betrag,
+          gesamt: p.gesamt, anteil: anteilWert,
+          zeit: p.schluessel === "flaeche" || p.schluessel === "einheiten" ? { tage: a.tage, von: T } : null,
+          betrag: wert ? wert.betrag : null,
+        };
+      });
+      const summe = posten.every((p) => p.betrag !== null) ? posten.reduce((s, p) => s + p.betrag, 0) : null;
+
+      const eintragGezahlt = gezahltListe.find((g) => g?.mietverhaeltnis === a.m.id);
+      let gezahlt = null;
+      if (!eintragGezahlt) {
+        melde(fehler, "gezahlt-fehlt", "Die gezahlten Vorauszahlungen sind noch nicht eingetragen.", { mietverhaeltnis: a.m.id });
+      } else if (!istZahl(eintragGezahlt.betrag)) {
+        melde(fehler, "gezahlt-ungueltig", "Die gezahlten Vorauszahlungen müssen eine Zahl ab 0 sein.", { mietverhaeltnis: a.m.id });
+      } else {
+        gezahlt = eintragGezahlt.betrag;
+      }
+
+      const soll = sollVorauszahlung(a.m.vorauszahlung, a.von, a.bis);
+      if (soll === null) {
+        melde(hinweise, "soll-unbekannt", "Die monatliche Vorauszahlung ist nicht für die ganze Mietzeit eingetragen.",
+          { mietverhaeltnis: a.m.id });
+      }
+
+      abrechnungen.push({
+        mietverhaeltnis: a.m.id,
+        wohnung: a.wohnung.id,
+        von: isoDatum(a.von),
+        bis: isoDatum(a.bis - 1),
+        tage: a.tage,
+        personentage: a.personentage === undefined ? null : Number(a.personentage),
+        posten,
+        summe,
+        soll,
+        gezahlt,
+        ergebnis: summe !== null && gezahlt !== null ? summe - gezahlt : null,
+        laufend: a.laufend,
+        neueVorauszahlung: a.laufend && summe !== null ? vorschlagVorauszahlung(summe, a.tage, T) : null,
+      });
+    }
+
+    return {
+      jahr,
+      tage: T,
+      fehler,
+      hinweise,
+      positionen: positionen.map(({ anteile, ...rest }) => rest),
+      abrechnungen,
+    };
+  }
+
+  return Object.freeze({
+    SCHLUESSEL, tagNummer, isoDatum, anteil, sollVorauszahlung, vorschlagVorauszahlung, abrechnen,
+  });
+})();
 // ==== RECHENKERN ENDE ====
 
 // ==== TRESOR ANFANG ====
